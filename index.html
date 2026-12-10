@@ -46,10 +46,13 @@ input{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:
 .sheet .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.sheet h2{margin:0}
 .chips{display:flex;gap:8px;overflow-x:auto}
 .pchip{flex:none;border-radius:999px;padding:0 16px;background:var(--line);color:var(--ink);min-width:56px;font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-size:18px}.pchip[aria-pressed=true]{background:var(--red);color:#fff}
-header{background:linear-gradient(180deg,#1d2024,#121417);color:#f1efe9;padding:calc(12px + env(safe-area-inset-top)) 0 20px;border-radius:0 0 28px 28px}
-header .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-header h1{font-size:22px;margin:0;line-height:1;white-space:nowrap;letter-spacing:.02em}
-header h1 b{color:var(--red)}
+.appbar{position:fixed;top:0;left:0;right:0;z-index:15;background:#1d2024;color:#f1efe9;padding:calc(10px + env(safe-area-inset-top)) 0 8px;transition:box-shadow .2s}
+.appbar.shadow{box-shadow:0 6px 18px rgba(0,0,0,.28)}
+header{background:linear-gradient(180deg,#1d2024,#121417);color:#f1efe9;padding:var(--ab,80px) 0 20px;border-radius:0 0 28px 28px}
+.tabs,.chips{scrollbar-width:none;-ms-overflow-style:none}.tabs::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
+.appbar .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.appbar h1{font-size:22px;margin:0;line-height:1;white-space:nowrap;letter-spacing:.02em}
+.appbar h1 b{color:var(--red)}
 #today{font-size:13px;color:#8d9197;margin-top:3px}
 .icons{display:flex;gap:2px}
 .ib{background:transparent;color:#c9ccd1;min-height:48px;min-width:52px;padding:4px 6px;border-radius:12px;display:grid;justify-items:center;gap:2px;font-size:11px;font-weight:500}
@@ -70,8 +73,7 @@ header h1 b{color:var(--red)}
 .step{width:44px;height:44px;padding:0;border-radius:50%;background:transparent;border:1.5px solid #3e4248;color:#c9ccd1;font-size:22px;font-weight:500;line-height:1}
 .step:active{background:#2a2d31}
 </style>
-<header>
- <div class="wrap">
+<div class="appbar" id="appbar"><div class="wrap">
   <div class="top">
    <div><h1>POWER <b>MATRIX</b></h1><div id="today"></div></div>
    <div class="icons">
@@ -80,6 +82,10 @@ header h1 b{color:var(--red)}
     <button class="ib" id="openSet" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
    </div>
   </div>
+  <div class="minirow" id="mini" aria-hidden="true"><span class="nm liftName"></span><button class="step" id="miniDown" tabindex="-1" aria-label="Lower max 5 pounds">−</button><span class="mx" id="miniMax">145<small>1RM</small></span><button class="step" id="miniUp" tabindex="-1" aria-label="Raise max 5 pounds">+</button></div>
+ </div></div>
+<header>
+ <div class="wrap">
   <div class="tabs chips" id="chips" role="group" aria-label="Lift"></div>
   <div class="hero">
    <div>
@@ -91,15 +97,14 @@ header h1 b{color:var(--red)}
  </div>
 </header>
 <style>
-.mini{position:fixed;top:0;left:0;right:0;z-index:10;background:#16181b;color:#f1efe9;padding:calc(8px + env(safe-area-inset-top)) 0 8px;transform:translateY(-110%);transition:transform .2s;box-shadow:0 6px 18px rgba(0,0,0,.25)}
-.mini.on{transform:none}
-.mini .wrap{display:flex;align-items:center;gap:10px}
-.mini .nm{font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mini .mx{font:800 30px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif}
-.mini .mx small{font:600 12px Barlow,system-ui,sans-serif;color:#a9acb1;margin-left:4px}
-.mini .step{width:40px;height:40px;min-height:40px}
+.minirow{display:none;align-items:center;gap:10px;margin-top:8px;padding-top:8px;border-top:1px solid #2a2d31}
+.minirow.on{display:flex}
+.minirow .nm{font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.minirow .mx{font:800 30px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif}
+.minirow .mx small{font:600 12px Barlow,system-ui,sans-serif;color:#a9acb1;margin-left:4px}
+.minirow .step{width:40px;height:40px;min-height:40px}
 </style>
-<div class="mini" id="mini" aria-hidden="true"><div class="wrap"><span class="nm liftName"></span><button class="step" id="miniDown" tabindex="-1" aria-label="Lower max 5 pounds">−</button><span class="mx" id="miniMax">145<small>1RM</small></span><button class="step" id="miniUp" tabindex="-1" aria-label="Raise max 5 pounds">+</button></div></div>
+
 
 <style>
 .sets{display:grid;gap:10px;margin-top:16px}
@@ -356,8 +361,10 @@ $('bkRestore').onclick=()=>{const t=$('bkPaste').value.trim();if(t)restore(t)};
 showLast();
 $('miniUp').onclick=()=>setMax((L().max||0)+5);
 $('miniDown').onclick=()=>setMax((L().max||0)-5);
-const hdr=document.querySelector('header');
-new IntersectionObserver(([en])=>{const on=!en.isIntersecting;$('mini').classList.toggle('on',on);$('mini').setAttribute('aria-hidden',!on)},{rootMargin:'-120px 0px 0px 0px'}).observe(hdr);
+const ab=$('appbar'),hero=document.querySelector('.hero');let abH=0,heroIO=null;
+const fitBar=()=>{if($('mini').classList.contains('on'))return;abH=ab.offsetHeight;document.documentElement.style.setProperty('--ab',abH+'px');
+ if(heroIO)heroIO.disconnect();heroIO=new IntersectionObserver(([en])=>{const on=!en.isIntersecting;$('mini').classList.toggle('on',on);$('mini').setAttribute('aria-hidden',!on);ab.classList.toggle('shadow',on)},{rootMargin:`-${abH}px 0px 0px 0px`});heroIO.observe(hero)};
+const abRO=new ResizeObserver(fitBar);abRO.observe(ab.querySelector('.top'));fitBar();
 const wdate=$('wdate');wdate.value=today();wdate.max=today();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&wdate.value>today())wdate.value=today()});
 $('maxUp').onclick=()=>setMax((L().max||0)+5);
