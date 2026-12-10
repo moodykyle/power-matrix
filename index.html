@@ -41,36 +41,52 @@ input{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:
 <body>
 
 <style>
-header{background:#16181b;color:#f1efe9;padding:calc(14px + env(safe-area-inset-top)) 0 18px}
-header .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-header h1{font-size:clamp(26px,7.4vw,34px);margin:0;line-height:1;white-space:nowrap}
-#today{white-space:nowrap}
-header h1 b{color:var(--red)}
-.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.nav button{background:#2a2d31;color:#f1efe9;min-height:40px;font-size:15px}
-.gear{flex:none;background:#2a2d31;color:#f1efe9;min-height:40px;padding:0 12px;font-size:14px;white-space:nowrap}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}.sheet.on{display:flex}
 .sheet .pane{background:var(--bg);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
 .sheet .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}.sheet h2{margin:0}
-.chips{display:flex;gap:8px;overflow-x:auto;margin-top:14px;padding-bottom:2px}
-.chip{flex:none;background:#2a2d31;color:#f1efe9;border-radius:999px;padding:0 16px}
-.chip[aria-pressed=true]{background:var(--red)}
-.pchip{background:var(--line);color:var(--ink);min-width:56px;font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-size:18px}.pchip[aria-pressed=true]{color:#fff}
-.maxrow{display:flex;align-items:center;gap:14px;margin-top:16px}
-.maxrow .big{font-size:56px;line-height:.9;font-weight:800}
-.maxrow .lbl{font-size:13px;color:#a9acb1;line-height:1.2}
-.estlink{margin-left:auto;background:transparent;border:2px solid #3a3e43;color:#f1efe9;font-size:14px;line-height:1.15;padding:6px 14px;min-height:48px}
-.step{width:44px;height:44px;padding:0;background:#2a2d31;color:#fff;font-size:22px}
+.chips{display:flex;gap:8px;overflow-x:auto}
+.pchip{flex:none;border-radius:999px;padding:0 16px;background:var(--line);color:var(--ink);min-width:56px;font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-size:18px}.pchip[aria-pressed=true]{background:var(--red);color:#fff}
+header{background:linear-gradient(180deg,#1d2024,#121417);color:#f1efe9;padding:calc(12px + env(safe-area-inset-top)) 0 20px;border-radius:0 0 28px 28px}
+header .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header h1{font-size:22px;margin:0;line-height:1;white-space:nowrap;letter-spacing:.02em}
+header h1 b{color:var(--red)}
+#today{font-size:13px;color:#8d9197;margin-top:3px}
+.icons{display:flex;gap:2px}
+.ib{background:transparent;color:#c9ccd1;min-height:48px;min-width:52px;padding:4px 6px;border-radius:12px;display:grid;justify-items:center;gap:2px;font-size:11px;font-weight:500}
+.ib svg{width:22px;height:22px}
+.ib:active{background:#2a2d31}
+.tabs{display:flex;gap:22px;overflow-x:auto;margin-top:18px;border-bottom:1px solid #2a2d31}
+.tabs .chip{flex:none;background:transparent;color:#8d9197;border-radius:0;padding:0 0 10px;min-height:40px;font-size:17px;font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs .chip[aria-pressed=true]{color:#fff;border-bottom-color:var(--red)}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:18px}
+.hero .lbl{font-size:13px;color:#8d9197}
+.hero .big{font-size:76px;line-height:.85;font-weight:800;margin-top:6px}
+.hero .big small{font:600 18px Barlow,system-ui,sans-serif;color:#8d9197;margin-left:4px}
+.estlink{background:transparent;color:#f1efe9;padding:0;min-height:40px;font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:6px;margin-top:6px}
+.estlink span{border-bottom:1px solid #5a5f66}
+.numrow{display:flex;align-items:center;gap:14px;margin-left:-2px}
+.numrow .big{margin-top:0}
+.adjmax{display:flex;gap:8px;margin-top:10px}
+.step{width:44px;height:44px;padding:0;border-radius:50%;background:transparent;border:1.5px solid #3e4248;color:#c9ccd1;font-size:22px;font-weight:500;line-height:1}
+.step:active{background:#2a2d31}
 </style>
 <header>
  <div class="wrap">
-  <div class="top"><h1>POWER <b>MATRIX</b></h1><div id="today" style="color:#a9acb1;font-size:14px;white-space:nowrap"></div></div>
-  <nav class="nav"><button data-open="progSheet">Progress</button><button data-open="matSheet">Matrix</button><button id="openSet">Settings</button></nav>
-  <div class="chips" id="chips" role="group" aria-label="Lift"></div>
-  <div class="maxrow">
-   <button class="step" id="maxDown" aria-label="Lower max 5 pounds">−</button>
-   <div><div class="big num" id="maxBig">145</div><div class="lbl">current 1RM, lbs</div></div>
-   <button class="step" id="maxUp" aria-label="Raise max 5 pounds">+</button>
-   <button class="estlink" id="openEst">Estimate<br>my max</button>
+  <div class="top">
+   <div><h1>POWER <b>MATRIX</b></h1><div id="today"></div></div>
+   <div class="icons">
+    <button class="ib" data-open="progSheet" aria-label="Progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Progress</button>
+    <button class="ib" data-open="matSheet" aria-label="Matrix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>Matrix</button>
+    <button class="ib" id="openSet" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+   </div>
+  </div>
+  <div class="tabs chips" id="chips" role="group" aria-label="Lift"></div>
+  <div class="hero">
+   <div>
+    <div class="lbl"><span class="liftName"></span> 1RM</div>
+    <div class="numrow"><button class="step" id="maxDown" aria-label="Lower max 5 pounds">−</button><div class="big num"><span id="maxBig">145</span><small>lbs</small></div><button class="step" id="maxUp" aria-label="Raise max 5 pounds">+</button></div>
+    <button class="estlink" id="openEst"><span>Estimate from a set</span> ›</button>
+   </div>
   </div>
  </div>
 </header>
