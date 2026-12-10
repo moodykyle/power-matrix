@@ -48,7 +48,7 @@ input{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:
 .pchip{flex:none;border-radius:999px;padding:0 16px;background:var(--line);color:var(--ink);min-width:56px;font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;font-size:18px}.pchip[aria-pressed=true]{background:var(--red);color:#fff}
 .appbar{position:fixed;top:0;left:0;right:0;z-index:15;background:#1d2024;color:#f1efe9;padding:calc(10px + env(safe-area-inset-top)) 0 8px;transition:box-shadow .2s}
 .appbar.shadow{box-shadow:0 6px 18px rgba(0,0,0,.28)}
-header{background:linear-gradient(180deg,#1d2024,#121417);color:#f1efe9;padding:var(--ab,80px) 0 20px;border-radius:0 0 28px 28px}
+header{background:linear-gradient(180deg,#1d2024,#121417);color:#f1efe9;padding:calc(env(safe-area-inset-top) + 20px + var(--topH,48px)) 0 20px;border-radius:0 0 28px 28px}
 .tabs,.chips{scrollbar-width:none;-ms-overflow-style:none}.tabs::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
 .appbar .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .appbar h1{font-size:22px;margin:0;line-height:1;white-space:nowrap;letter-spacing:.02em}
@@ -353,9 +353,10 @@ $('bkFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(re
 $('bkRestore').onclick=()=>{const t=$('bkPaste').value.trim();if(t)restore(t)};
 showLast();
 const ab=$('appbar'),hero=document.querySelector('.hero');let abH=0,heroIO=null;
-const fitBar=()=>{abH=ab.offsetHeight;document.documentElement.style.setProperty('--ab',abH+'px');
+const fitBar=()=>{abH=ab.offsetHeight;document.documentElement.style.setProperty('--topH',ab.querySelector('.top').offsetHeight+'px');
  if(heroIO)heroIO.disconnect();heroIO=new IntersectionObserver(([en])=>{ab.classList.toggle('shadow',!en.isIntersecting)},{rootMargin:`-${abH}px 0px 0px 0px`});heroIO.observe(document.querySelector('.tabs'))};
-const abRO=new ResizeObserver(fitBar);abRO.observe(ab.querySelector('.top'));fitBar();
+const abRO=new ResizeObserver(fitBar);abRO.observe(ab);abRO.observe(ab.querySelector('.top'));fitBar();
+addEventListener('pageshow',fitBar);addEventListener('orientationchange',()=>setTimeout(fitBar,300));try{document.fonts.ready.then(fitBar)}catch(e){}
 const wdate=$('wdate');wdate.value=today();wdate.max=today();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&wdate.value>today())wdate.value=today()});
 $('maxUp').onclick=()=>setMax((L().max||0)+5);
