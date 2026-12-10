@@ -42,22 +42,25 @@ input{font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:
 <style>
 #splash{position:fixed;inset:0;z-index:100;background:#16181b;display:grid;place-items:center;align-content:center;gap:18px;transition:opacity .35s}
 #splash.out{opacity:0;pointer-events:none}
-#splash svg{width:min(72vw,300px);height:auto;overflow:visible}
-#splash .fore{transform-origin:148px 150px;animation:curl .9s cubic-bezier(.35,1.45,.5,1) .15s both}
-#splash .bicep{transform-origin:86px 132px;animation:pump .9s cubic-bezier(.35,1.6,.5,1) .15s both}
-#splash .word{font:800 clamp(38px,11vw,56px)/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;color:#f1efe9;letter-spacing:.02em;animation:focus .8s ease-out .5s both}
+#splash svg{width:min(70vw,280px);height:auto;overflow:visible}
+#splash .bar{transform-origin:150px 80px;animation:grow .35s ease-out both}
+#splash .pl{animation:.45s cubic-bezier(.3,1.5,.5,1) both}
+#splash .big.l{animation-name:inL;animation-delay:.3s}#splash .big.r{animation-name:inR;animation-delay:.3s}
+#splash .sm.l{animation-name:inL;animation-delay:.55s}#splash .sm.r{animation-name:inR;animation-delay:.55s}
+@keyframes grow{from{transform:scaleX(0)}to{transform:none}}
+@keyframes inL{from{opacity:0;transform:translateX(-70px)}to{opacity:1;transform:none}}
+@keyframes inR{from{opacity:0;transform:translateX(70px)}to{opacity:1;transform:none}}
+#splash .word{font:800 clamp(38px,11vw,56px)/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;color:#f1efe9;letter-spacing:.02em;animation:focus .7s ease-out .8s both}
 #splash .word b{color:#d7262e}
-@keyframes curl{from{transform:rotate(12deg)}to{transform:rotate(-98deg)}}
-@keyframes pump{from{transform:scale(.7,.15)}to{transform:scale(1,1)}}
 @keyframes focus{from{filter:blur(14px);opacity:0;transform:scale(1.08)}to{filter:blur(0);opacity:1;transform:none}}
 </style>
 <div id="splash" aria-hidden="true">
- <svg viewBox="0 0 260 210">
-  <rect x="8" y="128" width="140" height="44" rx="22" fill="#b81e25"/>
-  <path class="bicep" d="M30 132C38 78 118 64 142 130Z" fill="#d7262e"/>
-  <path class="bicep" d="M52 112C66 92 96 88 114 98" stroke="#f26a6f" stroke-width="6" fill="none" stroke-linecap="round"/>
-  <g class="fore"><rect x="138" y="132" width="96" height="36" rx="18" fill="#d7262e"/><circle cx="236" cy="150" r="27" fill="#d7262e"/><path d="M226 134v32M237 131v38M248 135v30" stroke="#b81e25" stroke-width="4" stroke-linecap="round"/></g>
-  <circle cx="148" cy="150" r="21" fill="#c2222a"/>
+ <svg viewBox="0 0 300 160">
+  <rect class="bar" x="10" y="72" width="280" height="16" rx="8" fill="#f1efe9"/>
+  <g class="pl big l"><rect x="74" y="20" width="30" height="120" rx="8" fill="#d7262e"/></g>
+  <g class="pl big r"><rect x="196" y="20" width="30" height="120" rx="8" fill="#d7262e"/></g>
+  <g class="pl sm l"><rect x="48" y="38" width="22" height="84" rx="7" fill="#b81e25"/></g>
+  <g class="pl sm r"><rect x="230" y="38" width="22" height="84" rx="7" fill="#b81e25"/></g>
  </svg>
  <div class="word">POWER <b>MATRIX</b></div>
 </div>
@@ -407,7 +410,7 @@ $('settings').addEventListener('change',e=>{const t=e.target,v=+t.value;
 render();
 {const sp=$('splash');const red=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const go=()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),400)};
- const t=setTimeout(go,red?900:2800);sp.addEventListener('click',()=>{clearTimeout(t);go()})}
+ const t=setTimeout(go,red?900:3000);sp.addEventListener('click',()=>{clearTimeout(t);go()})}
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 }
 </script>
