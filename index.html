@@ -55,6 +55,7 @@ header h1 b{color:var(--red)}
 .maxrow{display:flex;align-items:center;gap:14px;margin-top:16px}
 .maxrow .big{font-size:56px;line-height:.9;font-weight:800}
 .maxrow .lbl{font-size:13px;color:#a9acb1;line-height:1.2}
+.estlink{margin-left:auto;background:transparent;border:2px solid #3a3e43;color:#f1efe9;font-size:14px;line-height:1.15;padding:6px 14px;min-height:48px}
 .step{width:44px;height:44px;padding:0;background:#2a2d31;color:#fff;font-size:22px}
 </style>
 <header>
@@ -65,6 +66,7 @@ header h1 b{color:var(--red)}
    <button class="step" id="maxDown" aria-label="Lower max 5 pounds">−</button>
    <div><div class="big num" id="maxBig">145</div><div class="lbl">current 1RM, lbs</div></div>
    <button class="step" id="maxUp" aria-label="Raise max 5 pounds">+</button>
+   <button class="estlink" id="openEst">Estimate<br>my max</button>
   </div>
  </div>
 </header>
@@ -112,15 +114,6 @@ header h1 b{color:var(--red)}
 .estout{margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .estout .num{font-size:34px;font-weight:800}
 </style>
- <h2>Estimate your max</h2>
- <div class="card">
-  <p class="mute" style="margin:0 0 10px">Got a weight for a few clean reps? No need to test a true single.</p>
-  <div class="est">
-   <div><label for="ew">Weight (lbs)</label><input id="ew" type="number" inputmode="decimal" placeholder="135"></div>
-   <div><label for="er">Reps (2 to 10)</label><input id="er" type="number" inputmode="numeric" placeholder="5"></div>
-  </div>
-  <div class="estout"><div><span class="num" id="estv">–</span> <span class="mute">estimated 1RM</span></div><button id="useEst" disabled>Use as max</button></div>
- </div>
 
 <style>
 .fig{position:relative;height:180px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -162,6 +155,16 @@ tr.me td{background:var(--redt);font-weight:700}
 .timer button{background:#2a2d31;color:#fff;min-height:40px}
 body.resting{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
 </style>
+<div class="sheet" id="estSheet" role="dialog" aria-modal="true" aria-label="Estimate your max"><div class="pane"><div class="hd"><h2>Estimate your max</h2><button id="closeEst">Close</button></div>
+ <div class="card">
+  <p class="mute" style="margin:0 0 10px">Got a weight for a few clean reps? No need to test a true single.</p>
+  <div class="est">
+   <div><label for="ew">Weight (lbs)</label><input id="ew" type="number" inputmode="decimal" placeholder="135"></div>
+   <div><label for="er">Reps (2 to 10)</label><input id="er" type="number" inputmode="numeric" placeholder="5"></div>
+  </div>
+  <div class="estout"><div><span class="num" id="estv">–</span> <span class="mute">estimated 1RM</span></div><button id="useEst" class="pri" disabled>Use as max</button></div>
+ </div>
+</div></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Settings"><div class="pane"><div class="hd"><h2>Settings</h2><button id="closeSet" class="pri">Done</button></div><div class="card" id="settings" style="display:grid;gap:12px"></div>
 <h2 style="margin-top:20px">Backup</h2>
 <div class="card" style="display:grid;gap:10px">
@@ -340,7 +343,10 @@ $('finish').onclick=()=>{const s=sess(),P=work();
 const ew=$('ew'),er=$('er');let est=0;
 const calc=()=>{const w=+ew.value,r=+er.value;est=(w>0&&r>=2&&r<=10)?Math.floor(w*(1+r/30)/S.round)*S.round:0;$('estv').textContent=est||'–';$('useEst').disabled=!est};
 ew.oninput=calc;er.oninput=calc;
-$('useEst').onclick=()=>{if(est){setMax(est);ew.value=er.value='';calc()}};
+$('useEst').onclick=()=>{if(est){setMax(est);ew.value=er.value='';calc();$('estSheet').classList.remove('on')}};
+$('openEst').onclick=()=>{$('estSheet').classList.add('on');setTimeout(()=>{try{ew.focus()}catch(e){}},50)};
+$('closeEst').onclick=()=>$('estSheet').classList.remove('on');
+$('estSheet').addEventListener('click',e=>{if(e.target.id==='estSheet')$('estSheet').classList.remove('on')});
 $('settings').addEventListener('change',e=>{const t=e.target,v=+t.value;
  if(t.id==='sb'&&v>0)S.bar=v;if(t.id==='sr'&&v>0)S.rest=v;if(t.id==='ss'&&v>0)S.restSingle=v;if(t.id==='sn'&&t.value.trim())L().name=t.value.trim();save();render()});
 render();
