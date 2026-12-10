@@ -22,6 +22,8 @@
 :root{color-scheme:light dark;--bg:light-dark(#f2f0eb,#111214);--card:light-dark(#fff,#1b1d20);--ink:light-dark(#16181b,#f1efe9);--mute:light-dark(#6b6e73,#9a9da3);--line:light-dark(#dedad2,#2c2f33);--red:#d7262e;--redt:light-dark(#fbe4e4,#3a1517);--ok:light-dark(#1f7a45,#4cc283)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+html,body,button,input,textarea,a{touch-action:manipulation}
+button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
 .wrap{max-width:560px;margin:0 auto;padding:0 16px}
 h1,h2,.num{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif;letter-spacing:.01em}
@@ -169,7 +171,7 @@ body.resting{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
  <label class="mute" for="bkFile" style="margin-top:6px">Restore from a backup file</label>
  <input id="bkFile" type="file" accept=".json,.txt,application/json,text/plain" style="padding:10px 12px">
  <label class="mute" for="bkPaste">Or paste a copied backup</label>
- <textarea id="bkPaste" rows="3" style="font:14px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:10px;width:100%"></textarea>
+ <textarea id="bkPaste" rows="3" style="font:16px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:10px;width:100%"></textarea>
  <button id="bkRestore">Restore pasted backup</button>
  <div id="bkMsg" role="status" style="font-weight:600"></div>
 </div></div></div>
