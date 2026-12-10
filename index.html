@@ -44,6 +44,7 @@ header .top{display:flex;align-items:center;justify-content:space-between;gap:12
 header h1{font-size:clamp(26px,7.4vw,34px);margin:0;line-height:1;white-space:nowrap}
 #today{white-space:nowrap}
 header h1 b{color:var(--red)}
+.nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}.nav button{background:#2a2d31;color:#f1efe9;min-height:40px;font-size:15px}
 .gear{flex:none;background:#2a2d31;color:#f1efe9;min-height:40px;padding:0 12px;font-size:14px;white-space:nowrap}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:20}.sheet.on{display:flex}
 .sheet .pane{background:var(--bg);width:100%;max-width:560px;max-height:88vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
@@ -60,7 +61,8 @@ header h1 b{color:var(--red)}
 </style>
 <header>
  <div class="wrap">
-  <div class="top"><h1>POWER <b>MATRIX</b></h1><button id="openSet" class="gear">⚙ Settings</button></div><div id="today" style="color:#a9acb1;font-size:14px;margin-top:4px"></div>
+  <div class="top"><h1>POWER <b>MATRIX</b></h1><div id="today" style="color:#a9acb1;font-size:14px;white-space:nowrap"></div></div>
+  <nav class="nav"><button data-open="progSheet">Progress</button><button data-open="matSheet">Matrix</button><button id="openSet">Settings</button></nav>
   <div class="chips" id="chips" role="group" aria-label="Lift"></div>
   <div class="maxrow">
    <button class="step" id="maxDown" aria-label="Lower max 5 pounds">−</button>
@@ -101,33 +103,23 @@ header h1 b{color:var(--red)}
 .reps span{min-width:56px;text-align:center;font-weight:600}
 </style>
 <main class="wrap">
+ <p class="mute" style="margin:14px 2px 0">Always lift with a spotter on bench and squat. If form breaks down, stop the set.</p>
  <div class="sets" id="sets"></div>
- <div style="display:flex;gap:10px;margin-top:14px">
-  <button class="pri" id="finish" style="flex:1">Finish and log workout</button>
-  <button id="reset">Reset</button>
- </div>
  <div id="result"></div>
+ <div style="display:flex;gap:10px;margin:14px 0 8px">
+  <button class="pri" id="finish" style="flex:1;min-height:56px;font-size:18px">Finish and log workout</button>
+  <button id="reset" style="min-height:56px">Reset</button>
+ </div>
 
 <style>
 .est{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .est label{font-size:14px;color:var(--mute)}
 .estout{margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .estout .num{font-size:34px;font-weight:800}
-</style>
-
-<style>
-.fig{position:relative;height:180px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig{position:relative;height:200px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .hist{list-style:none;padding:0;margin:12px 0 0}
 .hist li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
 .hist li span:last-child{white-space:nowrap;font-weight:600}
-</style>
- <h2>Progress</h2>
- <div class="card">
-  <div class="fig"><svg id="chart" role="img" aria-label="Max over time"></svg></div>
-  <ul class="hist" id="hist"></ul>
- </div>
-
-<style>
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
@@ -135,11 +127,15 @@ th{font-size:13px;color:var(--mute);font-weight:600}
 tr.me td{background:var(--redt);font-weight:700}
 .scroll{overflow-x:auto}
 </style>
- <h2>The matrix</h2>
- <div class="card scroll"><table id="matrix"></table></div>
-
- <p class="mute" style="margin:24px 0">Always lift with a spotter on bench and squat. If form breaks down, stop the set.</p>
 </main>
+<div class="sheet" id="progSheet" role="dialog" aria-modal="true" aria-label="Progress"><div class="pane"><div class="hd"><h2><span class="liftName"></span> progress</h2><button data-close="progSheet">Close</button></div>
+ <div class="card">
+  <div class="fig"><svg id="chart" role="img" aria-label="Max over time"></svg></div>
+  <ul class="hist" id="hist"></ul>
+ </div></div></div>
+<div class="sheet" id="matSheet" role="dialog" aria-modal="true" aria-label="The matrix"><div class="pane"><div class="hd"><h2><span class="liftName"></span> matrix</h2><button data-close="matSheet">Close</button></div>
+ <p class="mute" style="margin:0 0 10px">Every set's weight for maxes around yours. Your row is highlighted.</p>
+ <div class="card scroll"><table id="matrix"></table></div></div></div>
 
 <style>
 .timer{position:fixed;left:0;right:0;bottom:0;background:#16181b;color:#f1efe9;padding:0 16px calc(14px + env(safe-area-inset-bottom));transform:translateY(110%);transition:transform .25s,background .3s;box-shadow:0 -8px 24px rgba(0,0,0,.25)}
@@ -245,6 +241,7 @@ function render(){
      ${s.done[i]?`<div class="reps"><span class="mute">Reps you got</span><button data-dr="${i}" aria-label="One less rep">−</button><span>${s.got[i]} of ${x.r}</span><button data-ur="${i}" aria-label="One more rep">+</button></div>`:''}
     </div></div>`}).join('');
  }
+ document.querySelectorAll('.liftName').forEach(n=>n.textContent=l.name);
  renderHist();renderMatrix();renderSettings();
 }
 
@@ -312,6 +309,7 @@ document.addEventListener('click',e=>{
  if(b.dataset.dr!==undefined){const i=+b.dataset.dr;s.got[i]=Math.max(0,s.got[i]-1);save();render();return}
  if(b.dataset.ur!==undefined){const i=+b.dataset.ur;s.got[i]=Math.min(T[i].r+5,s.got[i]+1);save();render();return}
 });
+document.addEventListener('click',e=>{const o=e.target.closest('[data-open]'),c=e.target.closest('[data-close]');if(o){$(o.dataset.open).classList.add('on');draw()}if(c)$(c.dataset.close).classList.remove('on');if(e.target.classList.contains('sheet')&&/progSheet|matSheet/.test(e.target.id))e.target.classList.remove('on')});
 $('openSet').onclick=()=>$('sheet').classList.add('on');
 $('closeSet').onclick=()=>$('sheet').classList.remove('on');
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet')$('sheet').classList.remove('on')});
