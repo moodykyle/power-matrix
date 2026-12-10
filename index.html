@@ -74,6 +74,16 @@ header h1 b{color:var(--red)}
   </div>
  </div>
 </header>
+<style>
+.mini{position:fixed;top:0;left:0;right:0;z-index:10;background:#16181b;color:#f1efe9;padding:calc(8px + env(safe-area-inset-top)) 0 8px;transform:translateY(-110%);transition:transform .2s;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.mini.on{transform:none}
+.mini .wrap{display:flex;align-items:center;gap:10px}
+.mini .nm{font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .mx{font:800 30px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif}
+.mini .mx small{font:600 12px Barlow,system-ui,sans-serif;color:#a9acb1;margin-left:4px}
+.mini .step{width:40px;height:40px;min-height:40px}
+</style>
+<div class="mini" id="mini" aria-hidden="true"><div class="wrap"><span class="nm liftName"></span><button class="step" id="miniDown" tabindex="-1" aria-label="Lower max 5 pounds">−</button><span class="mx" id="miniMax">145<small>1RM</small></span><button class="step" id="miniUp" tabindex="-1" aria-label="Raise max 5 pounds">+</button></div></div>
 
 <style>
 .sets{display:grid;gap:10px;margin-top:16px}
@@ -108,7 +118,8 @@ header h1 b{color:var(--red)}
  <p class="mute" style="margin:14px 2px 0">Always lift with a spotter on bench and squat. If form breaks down, stop the set.</p>
  <div class="sets" id="sets"></div>
  <div id="result"></div>
- <div style="display:flex;gap:10px;margin:14px 0 8px">
+ <div style="display:flex;align-items:center;gap:10px;margin-top:14px"><label for="wdate" class="mute" style="white-space:nowrap">Workout date</label><input id="wdate" type="date" style="flex:1"></div>
+ <div style="display:flex;gap:10px;margin:10px 0 8px">
   <button class="pri" id="finish" style="flex:1;min-height:56px;font-size:18px">Finish and log workout</button>
   <button id="reset" style="min-height:56px">Reset</button>
  </div>
@@ -224,7 +235,7 @@ const work=()=>{const s=sess();return plan(L().max).map((x,i)=>({...x,base:x.w,w
 function render(){
  $('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
  $('chips').innerHTML=Object.entries(S.lifts).map(([k,v])=>`<button class="chip" data-k="${k}" aria-pressed="${k===S.cur}">${esc(v.name)}</button>`).join('');
- const l=L();$('maxBig').textContent=l.max||'–';
+ const l=L();$('maxBig').textContent=l.max||'–';$('miniMax').innerHTML=(l.max||'–')+'<small>1RM</small>';
  const setsEl=$('sets');
  if(!l.max){setsEl.innerHTML=`<div class="card"><b>No max set for ${esc(l.name)} yet.</b><p class="mute" style="margin:6px 0 0">Use + above, or estimate one below from a set you've done.</p></div>`;$('finish').disabled=true}
  else{
@@ -249,7 +260,7 @@ function render(){
 
 function renderHist(){
  const h=S.maxHist.filter(x=>x.lift===S.cur);
- const logs=S.log.filter(x=>x.lift===S.cur).slice(-8).reverse();
+ const logs=S.log.filter(x=>x.lift===S.cur).slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).slice(-8).reverse();
  $('hist').innerHTML=logs.length?logs.map(x=>`<li><span>${fmtD(x.d)} · top single ${x.top}</span><span>${x.hit}/${x.of} sets hit</span></li>`).join(''):'<li><span class="mute">Workouts you log show up here.</span><span></span></li>';
  drawChart(h);
 }
@@ -327,15 +338,22 @@ function restore(txt){try{const o=JSON.parse(txt),d=o&&o.data;if(!d||!d.lifts||!
 $('bkFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(restore);e.target.value=''};
 $('bkRestore').onclick=()=>{const t=$('bkPaste').value.trim();if(t)restore(t)};
 showLast();
+$('miniUp').onclick=()=>setMax((L().max||0)+5);
+$('miniDown').onclick=()=>setMax((L().max||0)-5);
+const hdr=document.querySelector('header');
+new IntersectionObserver(([en])=>{const on=!en.isIntersecting;$('mini').classList.toggle('on',on);$('mini').setAttribute('aria-hidden',!on)},{rootMargin:'-120px 0px 0px 0px'}).observe(hdr);
+const wdate=$('wdate');wdate.value=today();wdate.max=today();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&wdate.value>today())wdate.value=today()});
 $('maxUp').onclick=()=>setMax((L().max||0)+5);
 $('maxDown').onclick=()=>setMax((L().max||0)-5);
 $('reset').onclick=()=>{S.session=null;save();$('result').innerHTML='';render()};
 $('finish').onclick=()=>{const s=sess(),P=work();
  const hit=P.filter((x,i)=>s.done[i]&&s.got[i]>=x.r).length,singles=[3,4,5].every(i=>s.done[i]&&s.got[i]>=1);
  const changed=P.some(x=>x.w<x.base);
- S.log.push({d:today(),lift:S.cur,max:L().max,top:P[3].w,hit,of:P.length,got:s.got.slice(),w:P.map(x=>x.w)});save();
+ const wd=$('wdate').value||today();
+ S.log.push({d:wd,lift:S.cur,max:L().max,top:P[3].w,hit,of:P.length,got:s.got.slice(),w:P.map(x=>x.w)});save();
  const all=hit===P.length&&!changed;
- $('result').innerHTML=`<div class="card" style="margin-top:12px"><b>${hit===P.length?'Every set hit. ':'Logged. '}${hit} of ${P.length} sets.</b>
+ $('result').innerHTML=`<div class="card" style="margin-top:12px"><b>${hit===P.length?'Every set hit. ':'Logged. '}${hit} of ${P.length} sets${wd!==today()?' for '+fmtD(wd):''}.</b>
   <p class="mute" style="margin:6px 0 10px">${all?'All three singles moved at full weight. Time to bump the max 5 lbs for next time.':hit===P.length?'Some sets were lighter than planned, so the max stays put.':singles?'Singles went up but some rep sets came up short. Keep the max where it is and own it next time.':'Keep the max where it is and come back for it.'}</p>
   ${all?`<button class="pri" id="bump">Raise max to ${L().max+5}</button>`:''}</div>`;
  const bump=$('bump');if(bump)bump.onclick=()=>{setMax(L().max+5);$('result').innerHTML=''};
