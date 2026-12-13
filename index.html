@@ -306,6 +306,7 @@ const work=()=>{const s=sess();return plan(L().max).map((x,i)=>({...x,base:x.w,w
 
 // ---- Push-up program: test-driven, 6 weeks, 3 days a week, structure modeled on hundredpushups.com ----
 const PU_BLOCK={1:{n:5},2:{n:5},3:{n:6},4:{n:6},5:{n:8},6:{n:9}};
+const PU_PAT={5:[0,.1,0,0],6:[0,.1,.05,0,0],8:[.05,.1,.05,0,0,-.03,-.03],9:[.06,.1,.06,.03,0,0,-.03,-.03]};
 const PU_TEST_AFTER={2:'Week 2 checkpoint',4:'Week 4 checkpoint',5:'Week 5 checkpoint',6:'Final test'};
 const BW={
  pushups:{name:'Push-ups',maxLbl:'Push-up max',goal:100,jump:20,rest:60,unit:'push-ups',first:10,
@@ -324,12 +325,11 @@ migrateBW();
 const PU=()=>S.bw[S.cur];
 function puDay(M,wk,day){
  if(S.cur==='pullups'&&M<3){const i=(wk-1)*3+day-1,n=PU_BLOCK[wk].n-1,v=2+Math.floor(i/4);return{sets:Array(n).fill(v),last:v+1,neg:true}}
- const d=day-1,r=x=>Math.max(1,Math.round(M*x));let f,pat,last;
- if(wk<=2){const i=(wk-1)*3+d;f=.40+.05*i;pat=[f,f+.1,f,f];last=.55+.05*i}
- else if(wk<=4){const i=(wk-3)*3+d;f=.40+.05*i;pat=[f,f+.1,f+.05,f,f];last=.60+.06*i}
- else if(wk===5){f=.35+.05*d;pat=[f+.05,f+.1,f+.05,f,f,f-.05,f-.05];last=.80+.10*d}
- else{f=.32+.04*d;pat=[f+.08,f+.12,f+.06,f+.04,f,f,f-.04,f-.04];last=1.0+.10*d}
- const sets=pat.map(r);return{sets,last:Math.max(r(last),Math.max(...sets)+1)}}
+ // One steady climb across all 18 sessions: sets go from about 40% to 60% of the latest max, the last set from 55% to 115%.
+ // A higher retest lifts everything; a flat one never makes the plan go backward.
+ const i=(wk-1)*3+day-1,f=.40+.012*i,pat=PU_PAT[PU_BLOCK[wk].n];
+ const sets=pat.map(o=>Math.max(1,Math.round(M*(f+o))));
+ return{sets,last:Math.max(Math.round(M*(.55+.035*i)),Math.max(...sets)+1)}}
 function puSess(){const P=PU(),key=P.wk+'-'+P.day+'-'+P.max;if(!P.session||P.session.key!==key){const D=puDay(P.max,P.wk,P.day);P.session={key,done:D.sets.map(()=>false).concat(false),got:D.sets.concat(D.last)}}return P.session}
 function puIdx(){const P=PU();return (P.wk-1)*3+P.day-1}
 function renderPU(){const P=PU(),el=$('sets');
