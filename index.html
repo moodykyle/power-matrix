@@ -387,6 +387,13 @@ function renderPU(){const P=PU(),el=$('sets');
    <div class="tstep" style="margin-top:12px"><button data-pu="tm" aria-label="One less">−</button><div class="tn">${P.testN}</div><button data-pu="tp" aria-label="One more">+</button></div>
    <button class="pri" data-pu="tsave" style="width:100%;min-height:56px;font-size:18px;margin-top:14px">Save ${first?'baseline':'test'}</button>
    <ul class="tips">${C.tips.map(t=>`<li>${t}</li>`).join('')}${first?`<li>${C.low}</li>`:''}</ul></div>`;return}
+ if(P.choice){const w=P.choice,last=[...P.log].reverse().find(x=>x.wk===w&&x.day===3);
+  el.innerHTML=`<div class="pu-head"><h3>Week ${w} done</h3><span class="mute">Your call</span></div>
+  <div class="card tcard"><b style="font-size:20px">Ready for week ${w+1}, or run week ${w} back?</b>
+   ${last?`<p class="mute" style="margin:8px 0 0">Day 3 max set: ${last.last} (goal ${last.target}).</p>`:''}
+   <button class="pri" data-pu="adv" style="width:100%;min-height:56px;font-size:18px;margin-top:16px">Move on to week ${w+1}</button>
+   <button data-pu="rpt" style="width:100%;min-height:52px;margin-top:10px">Repeat week ${w}</button>
+   <p class="mute" style="margin:14px 0 0;font-size:14px">Repeat if the max sets were a grind or reps got sloppy. Move on if there was more in the tank.</p></div>`;return}
  if(P.phase==='done'){el.innerHTML=`<div class="card tcard"><div class="tn">${C.goal}</div><b style="font-size:20px">${C.goal} ${C.unit} in a row. Done.</b><p class="mute">Keep it with a week 6 day once or twice a week, or start a new cycle to push past ${C.goal}.</p><button class="pri" data-pu="again" style="min-height:52px;padding:0 22px">Start a new cycle</button></div>`;return}
  const s=puSess(),D=puDay(P.max,P.wk,P.day),all=D.sets.concat(D.last),cur=s.done.indexOf(false),i0=puIdx();
  const lastLog=P.log.length?P.log[P.log.length-1].d:null,unit=D.neg?'negatives':C.unit;
@@ -405,7 +412,7 @@ function renderPU(){const P=PU(),el=$('sets');
 function puAdvance(){const P=PU();P.session=null;
  if(P.day<3){P.day++;return}
  if(PU_TEST_AFTER[P.wk]){P.phase='test';P.testN=null;P.pending=P.wk;return}
- P.wk++;P.day=1}
+ P.choice=P.wk}
 function puAfterTest(n){const P=PU(),first=!P.tests.length,prev=P.max;P.note='';P.max=n;
  P.tests.push({d:today(),n,ts:Date.now(),label:first||P.restart?'Baseline test':P.pending?PU_TEST_AFTER[P.pending]:'Retest'});P.testN=null;P.session=null;
  const C=CFG();
@@ -432,12 +439,15 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pu]');if(!
  else if(a==='fin'){const s=puSess(),D=puDay(P.max,P.wk,P.day),lastGot=s.got[s.got.length-1],ok=s.done.every(x=>x)&&lastGot>=D.last;
   P.log.push({d:today(),ts:Date.now(),wk:P.wk,day:P.day,total:D.sets.reduce((x,y)=>x+y,0)+lastGot,last:lastGot,target:D.last,ok});
   const wk=P.wk,day=P.day;P.note='';if(ok)puAdvance();else P.session=null;save();render();
+  if(P.choice){window.scrollTo({top:0,behavior:'smooth'});return}
   const r=$('puResult');if(r)r.innerHTML='';
   const box=document.createElement('div');box.className='card';box.style.marginTop='12px';
   box.innerHTML=ok?`<b>Week ${wk} day ${day} done.</b> <span class="mute">${P.phase==='test'?'Next up: a max test. Rest a day or two first.':'Rest a day, then Week '+P.wk+' day '+P.day+'.'}</span>`
    :`<b>Logged. Repeat week ${wk} day ${day} next time.</b><p class="mute" style="margin:6px 0 10px">Every set plus at least ${D.last} on the last one moves him forward.</p><button data-pu="skip">Move on anyway</button>`;
   $('sets').prepend(box);box.scrollIntoView({behavior:'smooth',block:'center'});return}
  else if(a==='skip'){puAdvance()}
+ else if(a==='adv'&&P.choice){P.wk=P.choice+1;P.day=1;P.choice=null;P.session=null;P.note=`<b>On to week ${P.wk}.</b>`}
+ else if(a==='rpt'&&P.choice){P.wk=P.choice;P.day=1;P.choice=null;P.session=null;P.note=`<b>Repeating week ${P.wk}.</b> Same plan, cleaner reps.`}
  save();render()});
 $('settings').addEventListener('click',e=>{if(e.target.id==='puReset'){S.bw[S.cur]={...newBW(S.cur),rest:PU().rest};save();$('sheet').classList.remove('on');render()}});
 $('puRetest').onclick=()=>{const P=PU();P.phase='test';P.testN=P.max;save();render()};
