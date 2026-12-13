@@ -196,6 +196,18 @@ header{background:linear-gradient(180deg,#1d2024,#121417);color:#f1efe9;padding:
 .est label{font-size:14px;color:var(--mute)}
 .estout{margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .estout .num{font-size:34px;font-weight:800}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:13px;color:var(--mute)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.calhd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.calhd button{background:transparent;min-width:44px;font-size:22px;padding:0}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.cal .dow{font-size:12px;color:var(--mute);padding-bottom:2px}
+.cal .c{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font-size:14px;position:relative;color:var(--mute)}
+.cal .c.w{background:var(--line);color:var(--ink);font-weight:600}.cal .c.ok{background:light-dark(#d9efe1,#173726)}.cal .c.rp{background:light-dark(#efe6d2,#3a3020)}
+.cal .c.t{box-shadow:inset 0 0 0 2px var(--red);color:var(--ink);font-weight:700}
+.cal .c.now{text-decoration:underline;text-underline-offset:3px}
+.cal .c small{position:absolute;bottom:2px;left:0;right:0;font-size:9px;line-height:1;color:var(--red);font-weight:700}
+.hist li.tst span:first-child b{color:var(--red)}
+.resetbtn{width:100%;margin-top:14px;background:transparent;border:1.5px solid var(--line);color:var(--mute)}.resetbtn.arm{border-color:var(--red);color:var(--red)}
 .fig{position:relative;height:200px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 .hist{list-style:none;padding:0;margin:12px 0 0}
 .hist li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
@@ -223,8 +235,20 @@ tr.me td{background:var(--redt);font-weight:700}
 <div class="sheet" id="progSheet" role="dialog" aria-modal="true" aria-label="Progress"><div class="pane"><div class="hd"><h2><span class="liftName"></span> progress</h2><button data-close="progSheet">Close</button></div>
  <div class="card">
   <div class="fig"><svg id="chart" role="img" aria-label="Max over time"></svg></div>
+  <div class="legend" id="legend"></div>
+ </div>
+ <div class="card" style="margin-top:12px">
+  <div class="calhd"><button id="calPrev" aria-label="Previous month">‹</button><b id="calTitle"></b><button id="calNext" aria-label="Next month">›</button></div>
+  <div class="cal" id="cal"></div>
+  <div class="legend" id="calKey"></div>
+ </div>
+ <div class="card" style="margin-top:12px">
+  <b>History</b>
   <ul class="hist" id="hist"></ul>
- </div></div></div>
+ </div>
+ <button id="histReset" class="resetbtn">Clear progress history</button>
+ <p class="mute" id="histResetNote" style="margin:6px 2px 0"></p>
+</div></div>
 <div class="sheet" id="matSheet" role="dialog" aria-modal="true" aria-label="The matrix"><div class="pane"><div class="hd"><h2><span class="liftName"></span> matrix</h2><button data-close="matSheet">Close</button></div>
  <p class="mute" id="matNote" style="margin:0 0 10px">Every set's weight for maxes around yours. Your row is highlighted.</p>
  <div class="card scroll"><table id="matrix"></table></div></div></div>
@@ -377,13 +401,15 @@ function puAdvance(){const P=PU();P.session=null;
  if(P.day<3){P.day++;return}
  if(PU_TEST_AFTER[P.wk]){P.phase='test';P.testN=null;P.pending=P.wk;return}
  P.wk++;P.day=1}
-function puAfterTest(n){const P=PU(),first=!P.tests.length,prev=P.max;P.note='';P.max=n;P.tests.push({d:today(),n});P.testN=null;P.session=null;
+function puAfterTest(n){const P=PU(),first=!P.tests.length,prev=P.max;P.note='';P.max=n;
+ P.tests.push({d:today(),n,ts:Date.now(),label:first||P.restart?'Baseline test':P.pending?PU_TEST_AFTER[P.pending]:'Retest'});P.testN=null;P.session=null;
  const C=CFG();
  if(first||P.restart){P.restart=false;P.pending=null;P.phase='train';P.wk=n>C.jump?3:1;P.day=1;return}
  if(n>=C.goal){P.phase='done';P.pending=null;return}
  const w=P.pending;P.pending=null;P.phase='train';
  if(w){P.day=1;P.miss=P.miss||{};const tried=P.miss[w],g=tried||cpGoal(prev,w);
   if(g){
+   {const T=P.tests[P.tests.length-1];T.goal=g;T.hit=n>=g}
    if(n<g&&!tried){P.miss[w]=g;P.wk=w;P.note=`<b>Checkpoint missed: ${n} of ${g}.</b> Repeat week ${w}, then test again.`;return}
    P.note=n>=g?`<b>Checkpoint hit: ${n} (goal ${g}).</b> On to week ${w+1}.`:`<b>${n} of ${g} on the retest.</b> Moving on to week ${w+1} anyway.`;delete P.miss[w]}
   P.wk=w===6?(n>=C.goal*.6?6:5):w+1;return}
@@ -399,7 +425,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pu]');if(!
  else if(a==='rd'){const s=puSess();s.got[s.got.length-1]=Math.max(0,s.got[s.got.length-1]-1)}
  else if(a==='ru'){const s=puSess();s.got[s.got.length-1]++}
  else if(a==='fin'){const s=puSess(),D=puDay(P.max,P.wk,P.day),lastGot=s.got[s.got.length-1],ok=s.done.every(x=>x)&&lastGot>=D.last;
-  P.log.push({d:today(),wk:P.wk,day:P.day,total:D.sets.reduce((x,y)=>x+y,0)+lastGot,last:lastGot,target:D.last,ok});
+  P.log.push({d:today(),ts:Date.now(),wk:P.wk,day:P.day,total:D.sets.reduce((x,y)=>x+y,0)+lastGot,last:lastGot,target:D.last,ok});
   const wk=P.wk,day=P.day;P.note='';if(ok)puAdvance();else P.session=null;save();render();
   const r=$('puResult');if(r)r.innerHTML='';
   const box=document.createElement('div');box.className='card';box.style.marginTop='12px';
@@ -447,31 +473,61 @@ function render(){
  renderHist();renderMatrix();renderSettings();
 }
 
-function renderHist(){
- if(isBW(S.cur)){const P=PU();chartUnit=CFG().unit;
-  $('hist').innerHTML=P.log.length?P.log.slice(-10).reverse().map(x=>`<li><span>${fmtD(x.d)} · W${x.wk} D${x.day} · ${x.total} total</span><span>${x.ok?'✓':'repeat'} ${x.last}/${x.target}</span></li>`).join(''):`<li><span class="mute">${CFG().name} workouts show up here.</span><span></span></li>`;
-  drawChart(P.tests.map(t=>({d:t.d,max:t.n})));return}
- chartUnit='lbs';
- const h=S.maxHist.filter(x=>x.lift===S.cur);
- const logs=S.log.filter(x=>x.lift===S.cur).slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).slice(-8).reverse();
- $('hist').innerHTML=logs.length?logs.map(x=>`<li><span>${fmtD(x.d)} · top single ${x.top}</span><span>${x.hit}/${x.of} sets hit</span></li>`).join(''):'<li><span class="mute">Workouts you log show up here.</span><span></span></li>';
- drawChart(h);
-}
-let chartData=[],chartUnit='lbs';
-function drawChart(h){chartData=h;draw()}
+let calM=null;
+const dnum=d=>{const [y,m,x]=d.split('-').map(Number);return Date.UTC(y,m-1,x)/864e5};
+const byTime=(a,b)=>a.d<b.d?-1:a.d>b.d?1:(a.ts||0)-(b.ts||0);
+function progData(){
+ if(isBW(S.cur)){const P=PU(),C=CFG();
+  const tests=P.tests.map(t=>({...t,kind:'t'})),days=P.log.map(x=>({...x,kind:'w'}));
+  return{unit:C.unit,line:tests.map(t=>({d:t.d,ts:t.ts,v:t.n})).sort(byTime),dots:days.map(x=>({d:x.d,ts:x.ts,v:x.last})).sort(byTime),
+   lineLbl:'Test max',dotLbl:'Max set each day',
+   items:tests.concat(days).sort(byTime).reverse().map(x=>x.kind==='t'
+    ?{d:x.d,t:1,l:`<b>${esc(x.label||'Max test')}</b>`,r:x.goal?`${x.n} <span class="mute">(goal ${x.goal})</span> ${x.hit?'✓':'✗'}`:`${x.n}`}
+    :{d:x.d,ok:x.ok,l:`W${x.wk} D${x.day} · ${x.total} total`,r:`max set ${x.last} ${x.ok?'✓':'· repeat'}`})}}
+ const h=S.maxHist.filter(x=>x.lift===S.cur),logs=S.log.filter(x=>x.lift===S.cur);
+ return{unit:'lbs',line:h.map(x=>({d:x.d,ts:x.ts,v:x.max})).sort(byTime),dots:logs.map(x=>({d:x.d,ts:x.ts,v:x.top})).sort(byTime),
+  lineLbl:'1RM',dotLbl:'Top single each day',
+  items:h.map(x=>({d:x.d,ts:x.ts,t:1,l:'<b>1RM set</b>',r:`${x.max} lbs`})).concat(logs.map(x=>({d:x.d,ts:x.ts,ok:x.hit===x.of,l:`top single ${x.top}`,r:`${x.hit}/${x.of} sets hit`}))).sort(byTime).reverse()}}
+function renderHist(){const D=progData();chartUnit=D.unit;
+ $('hist').innerHTML=D.items.length?D.items.slice(0,30).map(x=>`<li class="${x.t?'tst':''}"><span>${fmtD(x.d)} · ${x.l}</span><span>${x.r}</span></li>`).join(''):'<li><span class="mute">Workouts and tests you log show up here.</span><span></span></li>';
+ $('legend').innerHTML=`<span><i style="background:#d7262e"></i>${D.lineLbl}</span><span><i style="background:#8d9197"></i>${D.dotLbl}</span>`;
+ $('histReset').classList.remove('arm');$('histReset').textContent='Clear progress history';$('histResetNote').textContent='';
+ drawChart(D);renderCal(D)}
+function renderCal(D){
+ if(!calM){const all=D.items.map(x=>x.d).sort();calM=(all.length?all[all.length-1]:today()).slice(0,7)}
+ const [y,m]=calM.split('-').map(Number),first=new Date(y,m-1,1),n=new Date(y,m,0).getDate(),pad=first.getDay(),td=today();
+ const map={};for(const x of D.items){const k=x.d;map[k]=map[k]||{};if(x.t){if(map[k].t===undefined)map[k].t=(x.r.match(/^\d+/)||[''])[0]}else{map[k].w=1;map[k].ok=map[k].ok||x.ok;map[k].rp=map[k].rp||!x.ok}}
+ $('calTitle').textContent=first.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+ let h=['S','M','T','W','T','F','S'].map(x=>`<div class="dow">${x}</div>`).join('')+'<div></div>'.repeat(pad);
+ for(let i=1;i<=n;i++){const k=`${y}-${String(m).padStart(2,'0')}-${String(i).padStart(2,'0')}`,e=map[k]||{};
+  const c=['c',e.w?'w':'',e.w&&e.ok?'ok':e.w&&e.rp?'rp':'',e.t!==undefined?'t':'',k===td?'now':''].join(' ');
+  h+=`<div class="${c}">${i}${e.t?`<small>${e.t}</small>`:''}</div>`}
+ $('cal').innerHTML=h;
+ $('calKey').innerHTML=isBW(S.cur)?'<span><i style="background:light-dark(#d9efe1,#173726)"></i>Day done</span><span><i style="background:light-dark(#efe6d2,#3a3020)"></i>Repeat</span><span><i style="box-shadow:inset 0 0 0 2px #d7262e"></i>Test (max)</span>':'<span><i style="background:light-dark(#d9efe1,#173726)"></i>All sets hit</span><span><i style="background:light-dark(#efe6d2,#3a3020)"></i>Some missed</span><span><i style="box-shadow:inset 0 0 0 2px #d7262e"></i>New 1RM</span>'}
+$('calPrev').onclick=()=>{const [y,m]=calM.split('-').map(Number),d=new Date(y,m-2,1);calM=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderCal(progData())};
+$('calNext').onclick=()=>{const [y,m]=calM.split('-').map(Number),d=new Date(y,m,1);calM=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');renderCal(progData())};
+$('histReset').onclick=()=>{const b=$('histReset');
+ if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Tap again to clear';$('histResetNote').textContent=isBW(S.cur)?'Removes every test and workout from the history. Your current max and where you are in the plan stay as they are.':'Removes every logged workout and old 1RM for this lift. Your current 1RM stays.';return}
+ if(isBW(S.cur)){const P=PU();P.log=[];P.tests=P.max?[{d:today(),n:P.max,ts:Date.now(),label:'Starting max'}]:[]}
+ else{S.maxHist=S.maxHist.filter(x=>x.lift!==S.cur);if(L().max)S.maxHist.push({d:today(),ts:Date.now(),lift:S.cur,max:L().max});S.log=S.log.filter(x=>x.lift!==S.cur)}
+ calM=null;save();render()};
+let chartData={line:[],dots:[]},chartUnit='lbs';
+function drawChart(D){chartData=D;draw()}
 const svg=$('chart');
-const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight,h=chartData;if(!W)return;
- if(h.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".55" font-size="14">${h.length?'Max: '+h[0].max+' '+chartUnit+'. The line starts at the next one.':'No max yet'}</text>`;return}
- const ys=h.map(x=>x.max),lo=Math.min(...ys)-10,hi=Math.max(...ys)+10,pl=34,pr=12,pt=14,pb=24;
- const X=i=>pl+(W-pl-pr)*i/(h.length-1),Y=v=>pt+(H-pt-pb)*(1-(v-lo)/(hi-lo));
- const pts=h.map((x,i)=>X(i)+','+Y(x.max)).join(' ');
- svg.innerHTML=`<line x1="${pl}" x2="${W-pr}" y1="${Y(lo+10)}" y2="${Y(lo+10)}" stroke="currentColor" opacity=".15"/>
- <text x="${pl-6}" y="${Y(hi-10)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${hi-10}</text>
- <text x="${pl-6}" y="${Y(lo+10)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${lo+10}</text>
- <polyline points="${pts}" fill="none" stroke="#d7262e" stroke-width="3" stroke-linejoin="round"/>
- ${h.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.max)}" r="4" fill="#d7262e"/>`).join('')}
- <text x="${pl}" y="${H-6}" font-size="12" fill="currentColor" opacity=".6">${fmtD(h[0].d)}</text>
- <text x="${W-pr}" y="${H-6}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${fmtD(h[h.length-1].d)}</text>`};
+const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight,D=chartData,L=D.line||[],P=D.dots||[];if(!W)return;
+ const all=L.concat(P);
+ if(!all.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".55" font-size="14">Nothing logged yet</text>`;return}
+ const ys=all.map(x=>x.v),pad=Math.max(2,Math.round((Math.max(...ys)-Math.min(...ys))*.15)),lo=Math.max(0,Math.min(...ys)-pad),hi=Math.max(...ys)+pad,pl=34,pr=12,pt=14,pb=24;
+ const ds=all.map(x=>dnum(x.d)),d0=Math.min(...ds),d1=Math.max(...ds),span=Math.max(1,d1-d0);
+ const X=d=>d1===d0?(pl+W-pr)/2:pl+(W-pl-pr)*(dnum(d)-d0)/span,Y=v=>pt+(H-pt-pb)*(1-(v-lo)/(hi-lo));
+ const yt=[lo,Math.round((lo+hi)/2),hi];
+ svg.innerHTML=yt.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" opacity=".12"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${v}</text>`).join('')
+ +(P.length>1?`<polyline points="${P.map(x=>X(x.d)+','+Y(x.v)).join(' ')}" fill="none" stroke="#8d9197" stroke-width="1.5" stroke-dasharray="3 4" opacity=".7"/>`:'')
+ +P.map(x=>`<circle cx="${X(x.d)}" cy="${Y(x.v)}" r="3.5" fill="#8d9197"/>`).join('')
+ +(L.length>1?`<polyline points="${L.map(x=>X(x.d)+','+Y(x.v)).join(' ')}" fill="none" stroke="#d7262e" stroke-width="3" stroke-linejoin="round"/>`:'')
+ +L.map(x=>`<circle cx="${X(x.d)}" cy="${Y(x.v)}" r="4.5" fill="#d7262e"/>`).join('')
+ +`<text x="${pl}" y="${H-6}" font-size="12" fill="currentColor" opacity=".6">${fmtD(all.map(x=>x.d).sort()[0])}</text>`
+ +(d1>d0?`<text x="${W-pr}" y="${H-6}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${fmtD(all.map(x=>x.d).sort().pop())}</text>`:'')};
 const ro=new ResizeObserver(draw);ro.observe(svg);
 
 function renderMatrix(){
@@ -555,7 +611,7 @@ $('finish').onclick=()=>{const s=sess(),P=work();
  const hit=P.filter((x,i)=>s.done[i]&&s.got[i]>=x.r).length,singles=[3,4,5].every(i=>s.done[i]&&s.got[i]>=1);
  const changed=P.some(x=>x.w<x.base);
  const wd=$('wdate').value||today();
- S.log.push({d:wd,lift:S.cur,max:L().max,top:P[3].w,hit,of:P.length,got:s.got.slice(),w:P.map(x=>x.w)});save();
+ S.log.push({d:wd,ts:Date.now(),lift:S.cur,max:L().max,top:P[3].w,hit,of:P.length,got:s.got.slice(),w:P.map(x=>x.w)});save();
  const all=hit===P.length&&!changed;
  $('result').innerHTML=`<div class="card" style="margin-top:12px"><b>${hit===P.length?'Every set hit. ':'Logged. '}${hit} of ${P.length} sets${wd!==today()?' for '+fmtD(wd):''}.</b>
   <p class="mute" style="margin:6px 0 10px">${all?'All three singles moved at full weight. Time to bump the max 5 lbs for next time.':hit===P.length?'Some sets were lighter than planned, so the max stays put.':singles?'Singles went up but some rep sets came up short. Keep the max where it is and own it next time.':'Keep the max where it is and come back for it.'}</p>
