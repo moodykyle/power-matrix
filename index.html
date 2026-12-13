@@ -139,6 +139,7 @@ header{background:linear-gradient(180deg,#1d2024,#121417);color:#f1efe9;padding:
     <div class="lbl" id="heroLbl"><span class="liftName"></span> 1RM</div>
     <div class="numrow"><button class="step" id="maxDown" aria-label="Lower max 5 pounds">−</button><div class="big num"><span id="maxBig">145</span><small id="maxUnit">lbs</small></div><button class="step" id="maxUp" aria-label="Raise max 5 pounds">+</button></div>
     <button class="estlink" id="openEst"><span>Estimate from a set</span> ›</button>
+    <div class="chal" id="chalLine" hidden></div>
     <button class="estlink" id="puRetest" hidden><span>Retest max</span> ›</button>
    </div>
   </div>
@@ -218,6 +219,8 @@ th:first-child,td:first-child{text-align:left}
 th{font-size:13px;color:var(--mute);font-weight:600}
 tr.me td{background:var(--redt);font-weight:700}
 .scroll{overflow-x:auto}
+.chal{margin-top:10px;font-size:15px;font-weight:600;color:#c9ccd1}.chal b{color:#fff}
+.intro{margin:16px 0 4px;padding:16px;border-radius:16px;background:var(--redt)}.intro h4{margin:0 0 6px;font:800 24px/1.1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif}.intro p{margin:0;font-size:15px}
 .pu-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:16px 2px 8px}
 .pu-head h3{font:800 26px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;margin:0}
 .dots{display:flex;gap:4px;flex-wrap:wrap;margin:0 2px 12px}.dots i{width:14px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--ok)}.dots i.now{background:var(--red)}
@@ -342,11 +345,11 @@ const PU_CP={2:[.2,2],4:[.2,2],5:[.1,1]};
 const cpGoal=(prev,w)=>PU_CP[w]?prev+Math.max(PU_CP[w][1],Math.ceil(prev*PU_CP[w][0])):null;
 const PU_TEST_AFTER={2:'Week 2 checkpoint',4:'Week 4 checkpoint',5:'Week 5 checkpoint',6:'Final test'};
 const BW={
- pushups:{name:'Push-ups',maxLbl:'Push-up max',goal:100,jump:20,rest:60,unit:'push-ups',first:10,
+ pushups:{chal:'The 100 Push-up Challenge',goalTxt:'100 push-ups in a row',name:'Push-ups',maxLbl:'Push-up max',goal:100,jump:20,rest:60,unit:'push-ups',first:10,
   how:'Do as many good push-ups as you can in one set, then enter the number.',
   tips:['Body straight from head to heels, no sagging hips.','Chest to about a fist off the floor, then lock out the arms.',"Stop when form breaks. Those reps don't count."],
   low:'If he gets 5 or fewer, knee push-ups are fine to start.',src:'Plan follows the structure of the Hundred Pushups program (hundredpushups.com).'},
- pullups:{name:'Pull-ups',maxLbl:'Pull-up max',goal:20,jump:8,rest:90,unit:'pull-ups',first:3,
+ pullups:{chal:'The 20 Pull-up Challenge',goalTxt:'20 strict pull-ups in a row',name:'Pull-ups',maxLbl:'Pull-up max',goal:20,jump:8,rest:90,unit:'pull-ups',first:3,
   how:'Do as many strict pull-ups as you can in one set, then enter the number.',
   tips:['Start each rep from a dead hang, arms fully straight.','Chin clearly over the bar on every rep.',"No kipping or swinging. Those reps don't count."],
   low:'If he gets 0 to 2, the plan starts with negatives: get the chin over the bar, then lower as slowly as he can.',src:'Same test-and-retest structure as the push-up plan, aimed at 20 strict pull-ups.'}};
@@ -381,7 +384,8 @@ function renderPU(){const P=PU(),el=$('sets');
  if(P.phase==='test'){const first=!P.tests.length,label=first?'Baseline test':(PU_TEST_AFTER[P.wk]||'Max test');
   if(P.testN==null)P.testN=P.max||C.first;
   const again=!first&&P.pending&&P.miss&&P.miss[P.pending],g=again||(!first&&P.pending?cpGoal(P.max,P.pending):null);
-  el.innerHTML=`<div class="pu-head"><h3>${label}</h3><span class="mute">${first?'Starts the program':'Sets your next weeks'}</span></div>
+  el.innerHTML=`${first?`<div class="intro"><h4>${C.chal}</h4><p>A 6-week program to build up to ${C.goalTxt}. Start by testing your max. The plan builds 3 workouts a week from that number, with checkpoint tests along the way to keep it on track.</p></div>`:''}
+  <div class="pu-head"><h3>${label}</h3><span class="mute">${first?'Starts the program':'Sets your next weeks'}</span></div>
   ${g?`<p class="cpgoal"><b>Goal: ${g} or more</b> <span class="mute">(last test ${P.max}). ${again?'Second try. You move on either way.':'Miss it and you repeat week '+P.pending+', then retest.'}</span></p>`:''}
   <div class="card tcard"><div class="mute">${C.how}</div>
    <div class="tstep" style="margin-top:12px"><button data-pu="tm" aria-label="One less">−</button><div class="tn">${P.testN}</div><button data-pu="tp" aria-label="One more">+</button></div>
@@ -416,7 +420,7 @@ function puAdvance(){const P=PU();P.session=null;
 function puAfterTest(n){const P=PU(),first=!P.tests.length,prev=P.max;P.note='';P.max=n;
  P.tests.push({d:today(),n,ts:Date.now(),label:first||P.restart?'Baseline test':P.pending?PU_TEST_AFTER[P.pending]:'Retest'});P.testN=null;P.session=null;
  const C=CFG();
- if(first||P.restart){P.restart=false;P.pending=null;P.phase='train';P.wk=1;P.day=1;P.testIdx=0;return}
+ if(first||P.restart){P.restart=false;P.pending=null;P.phase='train';P.wk=1;P.day=1;P.testIdx=0;P.base=n;return}
  if(n>=C.goal){P.phase='done';P.pending=null;return}
  const w=P.pending;P.pending=null;P.phase='train';
  if(w){P.day=1;P.miss=P.miss||{};const tried=P.miss[w],g=tried||cpGoal(prev,w);
@@ -462,6 +466,8 @@ function render(){
   if(tabCur!==S.cur){const first=tabCur===null;tabCur=S.cur;requestAnimationFrame(()=>{const on=$('chips').querySelector('[aria-selected=true]');if(on)on.scrollIntoView({inline:'center',block:'nearest',behavior:first?'auto':'smooth'});tabEnd()})}}
  const isPU=isBW(S.cur);
  for(const id of ['maxDown','maxUp','openEst'])$(id).hidden=isPU;$('puRetest').hidden=!isPU||PU().phase==='test'||!PU().tests.length;
+ {const cl=$('chalLine');if(!isPU||!PU().tests.length){cl.hidden=true}else{const P=PU(),C=CFG(),start=P.base??P.tests[0].n;cl.hidden=false;
+  cl.innerHTML=P.phase==='done'?`<b>Challenge complete: ${C.goal} in a row</b>`:`Challenge: <b>${start} → ${C.goal}</b> · Week ${Math.min(P.choice?P.choice:P.wk,6)} of 6${P.phase==='test'?' · test day':''}`}}
  $('liftFoot').hidden=isPU;$('spotNote').hidden=isPU;
  if(isPU){document.querySelectorAll('.liftName').forEach(n=>n.textContent=CFG().name);$('result').innerHTML='';renderPU();renderHist();renderMatrix();renderSettings();return}
  $('heroLbl').innerHTML='<span class="liftName"></span> 1RM';$('maxUnit').textContent='lbs';
