@@ -330,10 +330,10 @@ const PU=()=>S.bw[S.cur];
 function puDay(M,wk,day){
  if(S.cur==='pullups'&&M<3){const i=(wk-1)*3+day-1,n=PU_BLOCK[wk].n-1,v=2+Math.floor(i/4);return{sets:Array(n).fill(v),last:v+1,neg:true}}
  // Always 5 sets: a steady climb across all 18 sessions, scaled to the latest test.
- // Set 1 goes from 50% to 100% of the max, set 2 (the big one) 60% to 120%, sets 3-4 40% to 85%, the max set 55% to 130%.
+ // Set 1 goes from 50% to 140% of the max, set 2 (the big one) 60% to 170%, sets 3-4 40% to 120%, the max set 55% to 180%.
  // Every session is guaranteed at least one rep more than the one before, so small maxes still move.
  const r=x=>Math.max(1,Math.round(M*x));
- const base=k=>{const t=k/17,L=(a,b)=>a+(b-a)*t,w=[r(L(.50,1.00)),r(L(.60,1.20)),r(L(.40,.85)),r(L(.40,.85))];return w.concat(Math.max(r(L(.55,1.30)),w[2]+1))};
+ const base=k=>{const t=k/17,L=(a,b)=>a+(b-a)*t,w=[r(L(.50,1.40)),r(L(.60,1.70)),r(L(.40,1.20)),r(L(.40,1.20))];return w.concat(Math.max(r(L(.55,1.80)),w[2]+1))};
  const sum=a=>a.reduce((x,y)=>x+y,0),i=(wk-1)*3+day-1;
  let prev=base(0);
  const fix=a=>(a[4]=Math.max(a[4],a[2]+1,a[3]+1),a);
