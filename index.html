@@ -22,6 +22,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#f2f0eb,#111214);--card:light-dark(#fff,#1b1d20);--ink:light-dark(#16181b,#f1efe9);--mute:light-dark(#6b6e73,#9a9da3);--line:light-dark(#dedad2,#2c2f33);--red:#d7262e;--redt:light-dark(#fbe4e4,#3a1517);--ok:light-dark(#1f7a45,#4cc283)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body,button,input,textarea,a{touch-action:manipulation}
 button{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
@@ -130,9 +131,10 @@ header{background:linear-gradient(180deg,#1d2024,#121417);color:#f1efe9;padding:
   <div class="tabs chips" id="chips" role="group" aria-label="Lift"></div>
   <div class="hero">
    <div>
-    <div class="lbl"><span class="liftName"></span> 1RM</div>
-    <div class="numrow"><button class="step" id="maxDown" aria-label="Lower max 5 pounds">−</button><div class="big num"><span id="maxBig">145</span><small>lbs</small></div><button class="step" id="maxUp" aria-label="Raise max 5 pounds">+</button></div>
+    <div class="lbl" id="heroLbl"><span class="liftName"></span> 1RM</div>
+    <div class="numrow"><button class="step" id="maxDown" aria-label="Lower max 5 pounds">−</button><div class="big num"><span id="maxBig">145</span><small id="maxUnit">lbs</small></div><button class="step" id="maxUp" aria-label="Raise max 5 pounds">+</button></div>
     <button class="estlink" id="openEst"><span>Estimate from a set</span> ›</button>
+    <button class="estlink" id="puRetest" hidden><span>Retest max</span> ›</button>
    </div>
   </div>
  </div>
@@ -171,14 +173,16 @@ header{background:linear-gradient(180deg,#1d2024,#121417);color:#f1efe9;padding:
 .reps span{min-width:56px;text-align:center;font-weight:600}
 </style>
 <main class="wrap">
- <p class="mute" style="margin:14px 2px 0">Always lift with a spotter on bench and squat. If form breaks down, stop the set.</p>
+ <p class="mute" id="spotNote" style="margin:14px 2px 0">Always lift with a spotter on bench and squat. If form breaks down, stop the set.</p>
  <div class="sets" id="sets"></div>
  <div id="result"></div>
+<div id="liftFoot">
  <div style="display:flex;align-items:center;gap:10px;margin-top:14px"><label for="wdate" class="mute" style="white-space:nowrap">Workout date</label><input id="wdate" type="date" style="flex:1"></div>
  <div style="display:flex;gap:10px;margin:10px 0 8px">
   <button class="pri" id="finish" style="flex:1;min-height:56px;font-size:18px">Finish and log workout</button>
   <button id="reset" style="min-height:56px">Reset</button>
  </div>
+</div>
 
 <style>
 .est{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
@@ -195,6 +199,18 @@ th:first-child,td:first-child{text-align:left}
 th{font-size:13px;color:var(--mute);font-weight:600}
 tr.me td{background:var(--redt);font-weight:700}
 .scroll{overflow-x:auto}
+.pu-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:16px 2px 8px}
+.pu-head h3{font:800 26px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;margin:0}
+.dots{display:flex;gap:4px;flex-wrap:wrap;margin:0 2px 12px}.dots i{width:14px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{background:var(--ok)}.dots i.now{background:var(--red)}
+.pset{grid-template-columns:auto minmax(0,1fr) auto}
+.pset .w{font-size:42px}
+.set.done.live{opacity:1}.set.live .reps .mute{white-space:nowrap}
+.tcard{text-align:center;padding:22px 16px}
+.tcard .tn{font:800 88px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;margin:6px 0}
+.tstep{display:flex;justify-content:center;align-items:center;gap:18px}
+.tstep button{width:56px;height:56px;border-radius:50%;font-size:26px;padding:0}
+.tips{text-align:left;margin:14px 0 0;padding-left:20px;color:var(--mute);font-size:15px}
+.tips li{margin:4px 0}
 </style>
 </main>
 <div class="sheet" id="progSheet" role="dialog" aria-modal="true" aria-label="Progress"><div class="pane"><div class="hd"><h2><span class="liftName"></span> progress</h2><button data-close="progSheet">Close</button></div>
@@ -203,7 +219,7 @@ tr.me td{background:var(--redt);font-weight:700}
   <ul class="hist" id="hist"></ul>
  </div></div></div>
 <div class="sheet" id="matSheet" role="dialog" aria-modal="true" aria-label="The matrix"><div class="pane"><div class="hd"><h2><span class="liftName"></span> matrix</h2><button data-close="matSheet">Close</button></div>
- <p class="mute" style="margin:0 0 10px">Every set's weight for maxes around yours. Your row is highlighted.</p>
+ <p class="mute" id="matNote" style="margin:0 0 10px">Every set's weight for maxes around yours. Your row is highlighted.</p>
  <div class="card scroll"><table id="matrix"></table></div></div></div>
 
 <style>
@@ -288,9 +304,81 @@ function barSVG(pl){const cy=42,inL=112,inR=228;let out='';
 function sess(){const l=L();if(!S.session||S.session.lift!==S.cur||S.session.d!==today()||S.session.max!==l.max){S.session={lift:S.cur,d:today(),max:l.max,got:T.map(t=>t.r),done:T.map(()=>false),adj:T.map(()=>0)}}if(!S.session.adj)S.session.adj=T.map(()=>0);return S.session}
 const work=()=>{const s=sess();return plan(L().max).map((x,i)=>({...x,base:x.w,w:Math.max(S.bar,x.w+s.adj[i])}))};
 
+// ---- Push-up program: test-driven, 6 weeks, 3 days a week, structure modeled on hundredpushups.com ----
+const PU_BLOCK={1:{n:5},2:{n:5},3:{n:6},4:{n:6},5:{n:8},6:{n:9}};
+const PU_TEST_AFTER={2:'Week 2 checkpoint',4:'Week 4 checkpoint',5:'Week 5 checkpoint',6:'Final test'};
+if(!S.pu)S.pu={max:0,tests:[],wk:1,day:1,phase:'test',log:[],session:null,rest:60};
+const PU=()=>S.pu;
+function puDay(M,wk,day){const d=day-1,r=x=>Math.max(1,Math.round(M*x));let f,pat,last;
+ if(wk<=2){const i=(wk-1)*3+d;f=.40+.05*i;pat=[f,f+.1,f,f];last=.55+.05*i}
+ else if(wk<=4){const i=(wk-3)*3+d;f=.40+.05*i;pat=[f,f+.1,f+.05,f,f];last=.60+.06*i}
+ else if(wk===5){f=.35+.05*d;pat=[f+.05,f+.1,f+.05,f,f,f-.05,f-.05];last=.80+.10*d}
+ else{f=.32+.04*d;pat=[f+.08,f+.12,f+.06,f+.04,f,f,f-.04,f-.04];last=1.0+.10*d}
+ const sets=pat.map(r);return{sets,last:Math.max(r(last),Math.max(...sets)+1)}}
+function puSess(){const P=PU(),key=P.wk+'-'+P.day+'-'+P.max;if(!P.session||P.session.key!==key){const D=puDay(P.max,P.wk,P.day);P.session={key,done:D.sets.map(()=>false).concat(false),got:D.sets.concat(D.last)}}return P.session}
+function puIdx(){const P=PU();return (P.wk-1)*3+P.day-1}
+function renderPU(){const P=PU(),el=$('sets');
+ $('heroLbl').textContent='Push-up max';$('maxBig').textContent=P.max||'–';$('maxUnit').textContent=P.max?'in a row':'';
+ if(P.phase==='test'){const first=!P.tests.length,label=first?'Baseline test':(PU_TEST_AFTER[P.wk]||'Max test');
+  if(P.testN==null)P.testN=P.max||10;
+  el.innerHTML=`<div class="pu-head"><h3>${label}</h3><span class="mute">${first?'Starts the program':'Sets your next weeks'}</span></div>
+  <div class="card tcard"><div class="mute">Do as many good push-ups as you can in one set, then enter the number.</div>
+   <div class="tstep" style="margin-top:12px"><button data-pu="tm" aria-label="One less">−</button><div class="tn">${P.testN}</div><button data-pu="tp" aria-label="One more">+</button></div>
+   <button class="pri" data-pu="tsave" style="width:100%;min-height:56px;font-size:18px;margin-top:14px">Save ${first?'baseline':'test'}</button>
+   <ul class="tips"><li>Body straight from head to heels, no sagging hips.</li><li>Chest to about a fist off the floor, then lock out the arms.</li><li>Stop when form breaks. Those reps don't count.</li>${first?'<li>If he gets 5 or fewer, knee push-ups are fine to start.</li>':''}</ul></div>`;return}
+ if(P.phase==='done'){el.innerHTML=`<div class="card tcard"><div class="tn">100</div><b style="font-size:20px">100 push-ups in a row. Done.</b><p class="mute">Keep it with a week 6 day once or twice a week, or start a new cycle to push past 100.</p><button class="pri" data-pu="again" style="min-height:52px;padding:0 22px">Start a new cycle</button></div>`;return}
+ const s=puSess(),D=puDay(P.max,P.wk,P.day),all=D.sets.concat(D.last),cur=s.done.indexOf(false),i0=puIdx();
+ const lastLog=P.log.length?P.log[P.log.length-1].d:null;
+ el.innerHTML=`<div class="pu-head"><h3>Week ${P.wk} · Day ${P.day}</h3><span class="mute">Rest ${P.rest}s between sets</span></div>
+ <div class="dots" aria-label="Session ${i0+1} of 18">${Array.from({length:18},(_,k)=>`<i class="${k<i0?'on':k===i0?'now':''}"></i>`).join('')}</div>
+ ${lastLog===today()?'<p class="mute" style="margin:0 2px 10px">Already worked out today. Best to rest a day between sessions.</p>':''}
+ <div class="sets" style="margin-top:0">${all.map((n,i)=>{const isLast=i===all.length-1;return `<div class="set pset ${s.done[i]?'done':''} ${isLast&&s.done[i]?'live':''} ${i===cur?'cur':''}">
+  <div class="idx">${i+1}</div>
+  <div><div class="w num">${isLast?'Max':n} <small>${isLast?'set':'push-ups'}</small></div>${isLast?`<div class="r">Goal: at least ${n}</div>`:''}
+   ${isLast&&s.done[i]?`<div class="reps"><span class="mute">How many?</span><button data-pu="rd" aria-label="One less">−</button><span>${s.got[i]}</span><button data-pu="ru" aria-label="One more">+</button></div>`:''}</div>
+  <button class="chk" data-pu="d${i}" aria-label="Mark set ${i+1} done">${s.done[i]?'✓ Done':'Done'}</button></div>`}).join('')}</div>
+ <div id="puResult"></div>
+ <button class="pri" data-pu="fin" style="width:100%;min-height:56px;font-size:18px;margin:14px 0 8px">Finish day ${P.day}</button>`}
+function puAdvance(){const P=PU();P.session=null;
+ if(P.day<3){P.day++;return}
+ if(PU_TEST_AFTER[P.wk]){P.phase='test';P.testN=null;P.pending=P.wk;return}
+ P.wk++;P.day=1}
+function puAfterTest(n){const P=PU(),first=!P.tests.length;P.max=n;P.tests.push({d:today(),n});P.testN=null;P.session=null;
+ if(first||P.restart){P.restart=false;P.pending=null;P.phase='train';P.wk=n>20?3:1;P.day=1;return}
+ if(n>=100){P.phase='done';P.pending=null;return}
+ const w=P.pending;P.pending=null;P.phase='train';
+ if(w){P.day=1;P.wk=w===6?(n>=60?6:5):w+1}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pu]');if(!b)return;const a=b.dataset.pu,P=PU();
+ if(a==='tm'){P.testN=Math.max(0,(P.testN||0)-1)}
+ else if(a==='tp'){P.testN=(P.testN||0)+1}
+ else if(a==='tsave'){puAfterTest(P.testN||0)}
+ else if(a==='again'){P.phase='test';P.testN=P.max;P.pending=null;P.restart=true}
+ else if(a[0]==='d'){const s=puSess(),i=+a.slice(1);s.done[i]=!s.done[i];save();render();
+  if(s.done[i]){const D=puDay(P.max,P.wk,P.day),all=D.sets.concat(D.last),n=s.done.indexOf(false);
+   if(n>=0)startTimer(P.rest,n===all.length-1?`Max set, at least ${all[n]}`:`${all[n]} push-ups`);else $('tskip').click()}return}
+ else if(a==='rd'){const s=puSess();s.got[s.got.length-1]=Math.max(0,s.got[s.got.length-1]-1)}
+ else if(a==='ru'){const s=puSess();s.got[s.got.length-1]++}
+ else if(a==='fin'){const s=puSess(),D=puDay(P.max,P.wk,P.day),lastGot=s.got[s.got.length-1],ok=s.done.every(x=>x)&&lastGot>=D.last;
+  P.log.push({d:today(),wk:P.wk,day:P.day,total:D.sets.reduce((x,y)=>x+y,0)+lastGot,last:lastGot,target:D.last,ok});
+  const wk=P.wk,day=P.day;if(ok)puAdvance();else P.session=null;save();render();
+  const r=$('puResult');if(r)r.innerHTML='';
+  const box=document.createElement('div');box.className='card';box.style.marginTop='12px';
+  box.innerHTML=ok?`<b>Week ${wk} day ${day} done.</b> <span class="mute">${P.phase==='test'?'Next up: a max test. Rest a day or two first.':'Rest a day, then Week '+P.wk+' day '+P.day+'.'}</span>`
+   :`<b>Logged. Repeat week ${wk} day ${day} next time.</b><p class="mute" style="margin:6px 0 10px">Every set plus at least ${D.last} on the last one moves him forward.</p><button data-pu="skip">Move on anyway</button>`;
+  $('sets').prepend(box);box.scrollIntoView({behavior:'smooth',block:'center'});return}
+ else if(a==='skip'){puAdvance()}
+ save();render()});
+$('settings').addEventListener('click',e=>{if(e.target.id==='puReset'){S.pu={max:0,tests:[],wk:1,day:1,phase:'test',log:[],session:null,rest:PU().rest};save();$('sheet').classList.remove('on');render()}});
+$('puRetest').onclick=()=>{const P=PU();P.phase='test';P.testN=P.max;save();render()};
+
 function render(){
  $('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
- $('chips').innerHTML=Object.entries(S.lifts).map(([k,v])=>`<button class="chip" data-k="${k}" aria-pressed="${k===S.cur}">${esc(v.name)}</button>`).join('');
+ $('chips').innerHTML=Object.entries(S.lifts).map(([k,v])=>`<button class="chip" data-k="${k}" aria-pressed="${k===S.cur}">${esc(v.name)}</button>`).join('')+`<button class="chip" data-k="pushups" aria-pressed="${S.cur==='pushups'}">Push-ups</button>`;
+ const isPU=S.cur==='pushups';
+ for(const id of ['maxDown','maxUp','openEst'])$(id).hidden=isPU;$('puRetest').hidden=!isPU||PU().phase==='test'||!PU().tests.length;
+ $('liftFoot').hidden=isPU;$('spotNote').hidden=isPU;
+ if(isPU){document.querySelectorAll('.liftName').forEach(n=>n.textContent='Push-ups');$('result').innerHTML='';renderPU();renderHist();renderMatrix();renderSettings();return}
+ $('heroLbl').innerHTML='<span class="liftName"></span> 1RM';$('maxUnit').textContent='lbs';
  const l=L();$('maxBig').textContent=l.max||'–';
  const setsEl=$('sets');
  if(!l.max){setsEl.innerHTML=`<div class="card"><b>No max set for ${esc(l.name)} yet.</b><p class="mute" style="margin:6px 0 0">Use + above, or estimate one below from a set you've done.</p></div>`;$('finish').disabled=true}
@@ -315,16 +403,20 @@ function render(){
 }
 
 function renderHist(){
+ if(S.cur==='pushups'){const P=PU();chartUnit='push-ups';
+  $('hist').innerHTML=P.log.length?P.log.slice(-10).reverse().map(x=>`<li><span>${fmtD(x.d)} · W${x.wk} D${x.day} · ${x.total} total</span><span>${x.ok?'✓':'repeat'} ${x.last}/${x.target}</span></li>`).join(''):'<li><span class="mute">Push-up workouts show up here.</span><span></span></li>';
+  drawChart(P.tests.map(t=>({d:t.d,max:t.n})));return}
+ chartUnit='lbs';
  const h=S.maxHist.filter(x=>x.lift===S.cur);
  const logs=S.log.filter(x=>x.lift===S.cur).slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0).slice(-8).reverse();
  $('hist').innerHTML=logs.length?logs.map(x=>`<li><span>${fmtD(x.d)} · top single ${x.top}</span><span>${x.hit}/${x.of} sets hit</span></li>`).join(''):'<li><span class="mute">Workouts you log show up here.</span><span></span></li>';
  drawChart(h);
 }
-let chartData=[];
+let chartData=[],chartUnit='lbs';
 function drawChart(h){chartData=h;draw()}
 const svg=$('chart');
 const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight,h=chartData;if(!W)return;
- if(h.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".55" font-size="14">${h.length?'Max: '+h[0].max+' lbs. Raise it to start the line.':'No max yet'}</text>`;return}
+ if(h.length<2){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".55" font-size="14">${h.length?'Max: '+h[0].max+' '+chartUnit+'. The line starts at the next one.':'No max yet'}</text>`;return}
  const ys=h.map(x=>x.max),lo=Math.min(...ys)-10,hi=Math.max(...ys)+10,pl=34,pr=12,pt=14,pb=24;
  const X=i=>pl+(W-pl-pr)*i/(h.length-1),Y=v=>pt+(H-pt-pb)*(1-(v-lo)/(hi-lo));
  const pts=h.map((x,i)=>X(i)+','+Y(x.max)).join(' ');
@@ -338,10 +430,19 @@ const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight,h=chartData;if(!W)ret
 const ro=new ResizeObserver(draw);ro.observe(svg);
 
 function renderMatrix(){
+ if(S.cur==='pushups'){const P=PU(),M=P.max;if(!M){$('matNote').textContent='';$('matrix').innerHTML='<tr><td class="mute">Take the baseline test to see the plan.</td></tr>';return}
+  let rows='';for(let w=1;w<=6;w++)for(let d=1;d<=3;d++){const D=puDay(M,w,d),tot=D.sets.reduce((a,b)=>a+b,0)+D.last,me=P.phase==='train'&&w===P.wk&&d===P.day;
+   rows+=`<tr class="${me?'me':''}"><td>W${w} D${d}</td><td style="text-align:left;white-space:normal">${D.sets.join(' · ')} · ${D.last}+</td><td>${tot}</td></tr>`;if(d===3&&PU_TEST_AFTER[w])rows+=`<tr><td>Test</td><td style="text-align:left" class="mute">${PU_TEST_AFTER[w]}</td><td></td></tr>`}
+  $('matNote').textContent='The full 6 weeks at his current max. Today is highlighted. After each test, the weeks ahead recalculate from the new number.';
+  $('matrix').innerHTML=`<tr><th>Day</th><th style="text-align:left">Sets (last set is max, at least)</th><th>Total</th></tr>`+rows;return}
+ $('matNote').textContent="Every set's weight for maxes around yours. Your row is highlighted.";
  const m=L().max||100,rows=[];for(let v=Math.max(S.bar*2,m-25);v<=m+25;v+=5)rows.push(v);
  $('matrix').innerHTML=`<tr><th>1RM</th>${T.map(t=>`<th>${t.r}×</th>`).join('')}</tr>`+rows.map(v=>`<tr class="${v===m?'me':''}"><td>${v}</td>${plan(v).map(x=>`<td>${x.w}</td>`).join('')}</tr>`).join('');
 }
 function renderSettings(){
+ if(S.cur==='pushups'){$('settings').innerHTML=`<div class="est"><div><label class="mute" for="spr">Push-up rest between sets (sec)</label><input id="spr" type="number" inputmode="numeric" value="${PU().rest}"></div><div></div></div>
+  <p class="mute" style="margin:0">Plan follows the structure of the Hundred Pushups program (hundredpushups.com). Sets are calculated from his latest test.</p>
+  <button id="puReset">Start push-ups over from a new baseline test</button>`;return}
  $('settings').innerHTML=`
  <div><div class="mute" style="margin-bottom:6px">Plates you have (tap to turn on or off)</div>
  <div class="chips" style="margin:0;flex-wrap:wrap">${ALLP.map(p=>`<button class="chip pchip" data-p="${p}" aria-pressed="${!!S.plates[p]}">${p}</button>`).join('')}</div></div>
@@ -351,7 +452,7 @@ function renderSettings(){
  <div><label class="mute" for="sn">Rename ${esc(L().name)}</label><input id="sn" value="${esc(L().name)}"></div></div>`;
 }
 
-function setMax(v){const l=L();v=Math.max(0,rnd(v));if(v===l.max)return;l.max=v;
+function setMax(v){if(S.cur==='pushups')return;const l=L();v=Math.max(0,rnd(v));if(v===l.max)return;l.max=v;
  const h=S.maxHist,last=h.filter(x=>x.lift===S.cur).pop();
  if(last&&last.d===today())last.max=v;else h.push({d:today(),lift:S.cur,max:v});
  S.session=null;save();render()}
@@ -389,7 +490,7 @@ const marked=()=>{S.lastBackup=today();save();showLast()};
 $('bkSave').onclick=()=>{try{const t=bkText(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'application/json'}));a.download=`power-matrix-backup-${today()}.json`;document.body.appendChild(a);a.click();a.remove();marked();bkMsg('Backup file saved. On iPhone, pick Save to Files.',true)}catch(e){bkMsg('This browser blocked the download. Use Copy backup instead.')}};
 $('bkCopy').onclick=async()=>{try{await navigator.clipboard.writeText(bkText());marked();bkMsg('Copied. Paste it into a note or a text to yourself.',true)}catch(e){$('bkPaste').value=bkText();$('bkPaste').select();bkMsg('Copy was blocked, so the backup is in the box below. Select it and copy.')}};
 function restore(txt){try{const o=JSON.parse(txt),d=o&&o.data;if(!d||!d.lifts||!Array.isArray(d.log))throw 0;
- S=d;if(!S.plates)S.plates={45:true,35:true,25:true,15:false,10:true,5:true,2.5:true};save();render();showLast();bkMsg(`Restored backup from ${o.saved?new Date(o.saved).toLocaleDateString():'file'}: ${d.log.length} workout${d.log.length===1?'':'s'}.`,true)}
+ S=d;if(!S.pu)S.pu={max:0,tests:[],wk:1,day:1,phase:'test',log:[],session:null,rest:60};if(!S.plates)S.plates={45:true,35:true,25:true,15:false,10:true,5:true,2.5:true};save();render();showLast();bkMsg(`Restored backup from ${o.saved?new Date(o.saved).toLocaleDateString():'file'}: ${d.log.length} workout${d.log.length===1?'':'s'}.`,true)}
  catch(e){bkMsg("That doesn't look like a Power Matrix backup. Nothing was changed.")}}
 $('bkFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(restore);e.target.value=''};
 $('bkRestore').onclick=()=>{const t=$('bkPaste').value.trim();if(t)restore(t)};
@@ -423,7 +524,7 @@ $('openEst').onclick=()=>{$('estSheet').classList.add('on');setTimeout(()=>{try{
 $('closeEst').onclick=()=>$('estSheet').classList.remove('on');
 $('estSheet').addEventListener('click',e=>{if(e.target.id==='estSheet')$('estSheet').classList.remove('on')});
 $('settings').addEventListener('change',e=>{const t=e.target,v=+t.value;
- if(t.id==='sb'&&v>0)S.bar=v;if(t.id==='sr'&&v>0)S.rest=v;if(t.id==='ss'&&v>0)S.restSingle=v;if(t.id==='sn'&&t.value.trim())L().name=t.value.trim();save();render()});
+ if(t.id==='spr'&&v>0)PU().rest=v;if(t.id==='sb'&&v>0)S.bar=v;if(t.id==='sr'&&v>0)S.rest=v;if(t.id==='ss'&&v>0)S.restSingle=v;if(t.id==='sn'&&t.value.trim())L().name=t.value.trim();save();render()});
 render();
 {const sp=$('splash');const red=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const go=()=>{sp.classList.add('out');setTimeout(()=>sp.remove(),400)};
