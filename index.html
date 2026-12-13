@@ -353,21 +353,26 @@ const BW={
 const isBW=k=>Object.prototype.hasOwnProperty.call(BW,k);
 const CFG=()=>BW[S.cur];
 const newBW=k=>({max:0,tests:[],wk:1,day:1,phase:'test',log:[],session:null,rest:BW[k].rest});
-function migrateBW(){if(!S.bw)S.bw={};if(S.pu){S.bw.pushups=S.pu;delete S.pu}for(const k in BW)if(!S.bw[k])S.bw[k]=newBW(k)}
+function migrateBW(){if(!S.bw)S.bw={};for(const k in S.bw){const P=S.bw[k];if(P&&P.tests&&P.tests.length===1&&!(P.log||[]).length&&P.wk===3&&P.day===1){P.wk=1;P.testIdx=0;P.session=null}}if(S.pu){S.bw.pushups=S.pu;delete S.pu}for(const k in BW)if(!S.bw[k])S.bw[k]=newBW(k)}
 migrateBW();
 const PU=()=>S.bw[S.cur];
 function puDay(M,wk,day){
  if(S.cur==='pullups'&&M<3){const i=(wk-1)*3+day-1,n=PU_BLOCK[wk].n-1,v=2+Math.floor(i/4);return{sets:Array(n).fill(v),last:v+1,neg:true}}
- // Always 5 sets: a steady climb across all 18 sessions, scaled to the latest test.
- // Set 1 goes from 50% to 140% of the max, set 2 (the big one) 60% to 170%, sets 3-4 40% to 120%, the max set 55% to 180%.
- // Every session is guaranteed at least one rep more than the one before, so small maxes still move.
- const r=x=>Math.max(1,Math.round(M*x));
- const base=k=>{const t=k/17,L=(a,b)=>a+(b-a)*t,w=[r(L(.50,1.40)),r(L(.60,1.70)),r(L(.40,1.20)),r(L(.40,1.20))];return w.concat(Math.max(r(L(.55,1.80)),w[2]+1))};
- const sum=a=>a.reduce((x,y)=>x+y,0),i=(wk-1)*3+day-1;
- let prev=base(0);
- const fix=a=>(a[4]=Math.max(a[4],a[2]+1,a[3]+1),a);
- for(let k=1;k<=i;k++){const cur=base(k).map((v,j)=>Math.max(v,prev[j]));if(sum(fix(cur))<=sum(prev)){cur[[2,3,0,1][k%4]]++;fix(cur)}prev=cur}
+ // Goal-aimed: draw a path from the latest test to the goal (100 push-ups / 20 pull-ups) at the final test,
+ // and size each day's 5 sets against where he should be on that path that day.
+ // The path re-aims from every new test. Growth is capped at 8% per session so a low starter gets a realistic climb.
+ const i=(wk-1)*3+day-1,r=x=>Math.max(1,Math.round(x));
+ const base=k=>{const p=puProj(M,k),w=[r(p*.50),r(p*.60),r(p*.40),r(p*.40)];return w.concat(Math.max(r(p*.60),w[2]+1))};
+ const sum=a=>a.reduce((x,y)=>x+y,0),fix=a=>(a[4]=Math.max(a[4],a[2]+1,a[3]+1),a);
+ // every session at least one rep bigger than the one before, so small maxes still move
+ let prev=fix(base(0));
+ for(let k=1;k<=i;k++){const cur=base(k).map((v,j)=>Math.max(v,prev[j]));if(sum(fix(cur))<=sum(prev)){cur[[2,3,1,0][k%4]]++;fix(cur)}prev=cur}
  return{sets:prev.slice(0,4),last:prev[4]}}
+const PU_FINAL=18; // sessions before the final test
+function puProj(M,k){const g=CFG().goal,i0=Math.min(PU().testIdx||0,PU_FINAL-1),span=PU_FINAL-i0,d=Math.max(0,k-i0);
+ if(M>=g)return M*Math.pow(1.02,d);
+ return Math.min(M*Math.pow(g/M,d/span),M*Math.pow(1.08,d))}
+const puOnPace=M=>Math.round(puProj(M,PU_FINAL));
 const restFor=(P,day)=>P.rest+30*((day||P.day)-1);
 function puSess(){const P=PU(),key=P.wk+'-'+P.day+'-'+P.max;if(!P.session||P.session.key!==key){const D=puDay(P.max,P.wk,P.day);P.session={key,done:D.sets.map(()=>false).concat(false),got:D.sets.concat(D.last)}}return P.session}
 function puIdx(){const P=PU();return (P.wk-1)*3+P.day-1}
@@ -404,16 +409,16 @@ function puAdvance(){const P=PU();P.session=null;
 function puAfterTest(n){const P=PU(),first=!P.tests.length,prev=P.max;P.note='';P.max=n;
  P.tests.push({d:today(),n,ts:Date.now(),label:first||P.restart?'Baseline test':P.pending?PU_TEST_AFTER[P.pending]:'Retest'});P.testN=null;P.session=null;
  const C=CFG();
- if(first||P.restart){P.restart=false;P.pending=null;P.phase='train';P.wk=n>C.jump?3:1;P.day=1;return}
+ if(first||P.restart){P.restart=false;P.pending=null;P.phase='train';P.wk=1;P.day=1;P.testIdx=0;return}
  if(n>=C.goal){P.phase='done';P.pending=null;return}
  const w=P.pending;P.pending=null;P.phase='train';
  if(w){P.day=1;P.miss=P.miss||{};const tried=P.miss[w],g=tried||cpGoal(prev,w);
   if(g){
    {const T=P.tests[P.tests.length-1];T.goal=g;T.hit=n>=g}
-   if(n<g&&!tried){P.miss[w]=g;P.wk=w;P.note=`<b>Checkpoint missed: ${n} of ${g}.</b> Repeat week ${w}, then test again.`;return}
+   if(n<g&&!tried){P.miss[w]=g;P.wk=w;P.testIdx=puIdx();P.note=`<b>Checkpoint missed: ${n} of ${g}.</b> Repeat week ${w}, then test again.`;return}
    P.note=n>=g?`<b>Checkpoint hit: ${n} (goal ${g}).</b> On to week ${w+1}.`:`<b>${n} of ${g} on the retest.</b> Moving on to week ${w+1} anyway.`;delete P.miss[w]}
-  P.wk=w===6?(n>=C.goal*.6?6:5):w+1;return}
- if(n<=C.jump&&P.wk>=3){P.wk=1;P.day=1}else if(n>C.jump&&P.wk<3){P.wk=3;P.day=1}}
+  P.wk=w===6?(n>=C.goal*.6?6:5):w+1;P.testIdx=puIdx();return}
+ P.testIdx=puIdx()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-pu]');if(!b)return;const a=b.dataset.pu,P=PU();
  if(a==='tm'){P.testN=Math.max(0,(P.testN||0)-1)}
  else if(a==='tp'){P.testN=(P.testN||0)+1}
@@ -534,7 +539,7 @@ function renderMatrix(){
  if(isBW(S.cur)){const P=PU(),M=P.max;if(!M){$('matNote').textContent='';$('matrix').innerHTML='<tr><td class="mute">Take the baseline test to see the plan.</td></tr>';return}
   let rows='';for(let w=1;w<=6;w++)for(let d=1;d<=3;d++){const D=puDay(M,w,d),tot=D.sets.reduce((a,b)=>a+b,0)+D.last,me=P.phase==='train'&&w===P.wk&&d===P.day;
    rows+=`<tr class="${me?'me':''}"><td>W${w} D${d}</td><td style="text-align:left;white-space:normal">${D.sets.join(' · ')} · ${D.last}+</td><td>${tot}</td></tr>`;if(d===3&&PU_TEST_AFTER[w])rows+=`<tr><td>Test</td><td style="text-align:left" class="mute">${PU_TEST_AFTER[w]}</td><td></td></tr>`}
-  $('matNote').textContent='The full 6 weeks at his current max. Today is highlighted. After each test, the weeks ahead recalculate from the new number.';
+  {const C=CFG(),pace=puOnPace(M);$('matNote').textContent=(pace>=C.goal?`Built to reach ${C.goal} ${C.unit} at the final test after week 6.`:`From ${M}, a safe climb puts him around ${pace} by the final test. If he's short of ${C.goal}, the plan repeats from that number.`)+' Today is highlighted. Each test re-aims the weeks ahead.'}
   $('matrix').innerHTML=`<tr><th>Day</th><th style="text-align:left">Sets (last set is max, at least)</th><th>Total</th></tr>`+rows;return}
  $('matNote').textContent="Every set's weight for maxes around yours. Your row is highlighted.";
  const m=L().max||100,rows=[];for(let v=Math.max(S.bar*2,m-25);v<=m+25;v+=5)rows.push(v);
