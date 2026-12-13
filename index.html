@@ -305,8 +305,7 @@ function sess(){const l=L();if(!S.session||S.session.lift!==S.cur||S.session.d!=
 const work=()=>{const s=sess();return plan(L().max).map((x,i)=>({...x,base:x.w,w:Math.max(S.bar,x.w+s.adj[i])}))};
 
 // ---- Push-up program: test-driven, 6 weeks, 3 days a week, structure modeled on hundredpushups.com ----
-const PU_BLOCK={1:{n:5},2:{n:5},3:{n:6},4:{n:6},5:{n:8},6:{n:9}};
-const PU_PAT={5:[0,.1,0,0],6:[0,.1,.05,0,0],8:[.05,.1,.05,0,0,-.03,-.03],9:[.06,.1,.06,.03,0,0,-.03,-.03]};
+const PU_BLOCK={1:{n:5},2:{n:5},3:{n:5},4:{n:5},5:{n:5},6:{n:5}};
 const PU_TEST_AFTER={2:'Week 2 checkpoint',4:'Week 4 checkpoint',5:'Week 5 checkpoint',6:'Final test'};
 const BW={
  pushups:{name:'Push-ups',maxLbl:'Push-up max',goal:100,jump:20,rest:60,unit:'push-ups',first:10,
@@ -325,11 +324,17 @@ migrateBW();
 const PU=()=>S.bw[S.cur];
 function puDay(M,wk,day){
  if(S.cur==='pullups'&&M<3){const i=(wk-1)*3+day-1,n=PU_BLOCK[wk].n-1,v=2+Math.floor(i/4);return{sets:Array(n).fill(v),last:v+1,neg:true}}
- // One steady climb across all 18 sessions: sets go from about 40% to 60% of the latest max, the last set from 55% to 115%.
- // A higher retest lifts everything; a flat one never makes the plan go backward.
- const i=(wk-1)*3+day-1,f=.40+.012*i,pat=PU_PAT[PU_BLOCK[wk].n];
- const sets=pat.map(o=>Math.max(1,Math.round(M*(f+o))));
- return{sets,last:Math.max(Math.round(M*(.55+.035*i)),Math.max(...sets)+1)}}
+ // Always 5 sets: a steady climb across all 18 sessions, scaled to the latest test.
+ // Set 1 goes from 50% to 100% of the max, set 2 (the big one) 60% to 120%, sets 3-4 40% to 85%, the max set 55% to 130%.
+ // Every session is guaranteed at least one rep more than the one before, so small maxes still move.
+ const r=x=>Math.max(1,Math.round(M*x));
+ const base=k=>{const t=k/17,L=(a,b)=>a+(b-a)*t,w=[r(L(.50,1.00)),r(L(.60,1.20)),r(L(.40,.85)),r(L(.40,.85))];return w.concat(Math.max(r(L(.55,1.30)),w[2]+1))};
+ const sum=a=>a.reduce((x,y)=>x+y,0),i=(wk-1)*3+day-1;
+ let prev=base(0);
+ const fix=a=>(a[4]=Math.max(a[4],a[2]+1,a[3]+1),a);
+ for(let k=1;k<=i;k++){const cur=base(k).map((v,j)=>Math.max(v,prev[j]));if(sum(fix(cur))<=sum(prev)){cur[[2,3,0,1][k%4]]++;fix(cur)}prev=cur}
+ return{sets:prev.slice(0,4),last:prev[4]}}
+const restFor=(P,day)=>P.rest+30*((day||P.day)-1);
 function puSess(){const P=PU(),key=P.wk+'-'+P.day+'-'+P.max;if(!P.session||P.session.key!==key){const D=puDay(P.max,P.wk,P.day);P.session={key,done:D.sets.map(()=>false).concat(false),got:D.sets.concat(D.last)}}return P.session}
 function puIdx(){const P=PU();return (P.wk-1)*3+P.day-1}
 function renderPU(){const P=PU(),el=$('sets');
@@ -344,7 +349,7 @@ function renderPU(){const P=PU(),el=$('sets');
  if(P.phase==='done'){el.innerHTML=`<div class="card tcard"><div class="tn">${C.goal}</div><b style="font-size:20px">${C.goal} ${C.unit} in a row. Done.</b><p class="mute">Keep it with a week 6 day once or twice a week, or start a new cycle to push past ${C.goal}.</p><button class="pri" data-pu="again" style="min-height:52px;padding:0 22px">Start a new cycle</button></div>`;return}
  const s=puSess(),D=puDay(P.max,P.wk,P.day),all=D.sets.concat(D.last),cur=s.done.indexOf(false),i0=puIdx();
  const lastLog=P.log.length?P.log[P.log.length-1].d:null,unit=D.neg?'negatives':C.unit;
- el.innerHTML=`<div class="pu-head"><h3>Week ${P.wk} · Day ${P.day}</h3><span class="mute">Rest ${P.rest}s between sets</span></div>
+ el.innerHTML=`<div class="pu-head"><h3>Week ${P.wk} · Day ${P.day}</h3><span class="mute">Rest ${restFor(P)}s between sets</span></div>
  <div class="dots" aria-label="Session ${i0+1} of 18">${Array.from({length:18},(_,k)=>`<i class="${k<i0?'on':k===i0?'now':''}"></i>`).join('')}</div>
  ${D.neg?'<p class="mute" style="margin:0 2px 10px"><b>Negatives:</b> jump or step up so the chin is over the bar, then lower as slowly as he can, 3 to 5 seconds. Retest once he thinks he can do 3 real pull-ups.</p>':''}
  ${lastLog===today()?'<p class="mute" style="margin:0 2px 10px">Already worked out today. Best to rest a day between sessions.</p>':''}
@@ -373,7 +378,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pu]');if(!
  else if(a==='again'){P.phase='test';P.testN=P.max;P.pending=null;P.restart=true}
  else if(a[0]==='d'){const s=puSess(),i=+a.slice(1);s.done[i]=!s.done[i];save();render();
   if(s.done[i]){const D=puDay(P.max,P.wk,P.day),all=D.sets.concat(D.last),n=s.done.indexOf(false);
-   if(n>=0)startTimer(P.rest,n===all.length-1?`Max set, at least ${all[n]}`:`${all[n]} ${D.neg?'negatives':CFG().unit}`);else $('tskip').click()}return}
+   if(n>=0)startTimer(restFor(P),n===all.length-1?`Max set, at least ${all[n]}`:`${all[n]} ${D.neg?'negatives':CFG().unit}`);else $('tskip').click()}return}
  else if(a==='rd'){const s=puSess();s.got[s.got.length-1]=Math.max(0,s.got[s.got.length-1]-1)}
  else if(a==='ru'){const s=puSess();s.got[s.got.length-1]++}
  else if(a==='fin'){const s=puSess(),D=puDay(P.max,P.wk,P.day),lastGot=s.got[s.got.length-1],ok=s.done.every(x=>x)&&lastGot>=D.last;
@@ -459,7 +464,7 @@ function renderMatrix(){
  $('matrix').innerHTML=`<tr><th>1RM</th>${T.map(t=>`<th>${t.r}×</th>`).join('')}</tr>`+rows.map(v=>`<tr class="${v===m?'me':''}"><td>${v}</td>${plan(v).map(x=>`<td>${x.w}</td>`).join('')}</tr>`).join('');
 }
 function renderSettings(){
- if(isBW(S.cur)){const C=CFG();$('settings').innerHTML=`<div class="est"><div><label class="mute" for="spr">${C.name} rest between sets (sec)</label><input id="spr" type="number" inputmode="numeric" value="${PU().rest}"></div><div></div></div>
+ if(isBW(S.cur)){const C=CFG();$('settings').innerHTML=`<div class="est"><div><label class="mute" for="spr">${C.name} rest on day 1 (sec). Day 2 adds 30s, day 3 adds 60s.</label><input id="spr" type="number" inputmode="numeric" value="${PU().rest}"></div><div></div></div>
   <p class="mute" style="margin:0">${C.src} Sets are calculated from his latest test.</p>
   <button id="puReset">Start ${C.name.toLowerCase()} over from a new baseline test</button>`;return}
  $('settings').innerHTML=`
