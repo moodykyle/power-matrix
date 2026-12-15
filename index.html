@@ -139,6 +139,9 @@ header{background:linear-gradient(180deg,#1d2024,#121417);color:#f1efe9;padding:
     <div class="lbl" id="heroLbl"><span class="liftName"></span> 1RM</div>
     <div class="numrow"><button class="step" id="maxDown" aria-label="Lower max 5 pounds">−</button><div class="big num"><span id="maxBig">145</span><small id="maxUnit">lbs</small></div><button class="step" id="maxUp" aria-label="Raise max 5 pounds">+</button></div>
     <button class="estlink" id="openEst"><span>Estimate from a set</span> ›</button>
+    <button class="estlink" id="openChal" hidden><span>Set a challenge</span> ›</button>
+    <button class="gcard" id="goalCard" hidden aria-label="Edit challenge"></button>
+    <button class="pri" id="goTest" hidden style="margin-top:10px;min-width:220px"></button>
     <div class="chal" id="chalLine" hidden></div>
     <button class="estlink" id="puRetest" hidden><span>Retest max</span> ›</button>
    </div>
@@ -219,6 +222,27 @@ th:first-child,td:first-child{text-align:left}
 th{font-size:13px;color:var(--mute);font-weight:600}
 tr.me td{background:var(--redt);font-weight:700}
 .scroll{overflow-x:auto}
+.gcard{display:block;width:min(100%,380px);margin:14px auto 0;padding:12px 14px 12px;border-radius:16px;background:#23262b;border:1px solid #33373d;color:#f1efe9;text-align:left;font-weight:500;min-height:0}
+.gcard:active{background:#2a2d31}
+.gcard .gt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.gcard .gk{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--red)}
+.gcard .gd{font-size:13px;color:#9a9da3}
+.gcard .gn{font:800 30px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif;margin-top:4px}.gcard .gn small{font:600 14px Barlow,system-ui,sans-serif;color:#9a9da3;margin-left:4px}
+.gtrack{position:relative;height:10px;border-radius:5px;background:#33373d;margin:12px 0 6px}
+.gtrack .f{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--red)}
+.gtrack .tk{position:absolute;top:2px;bottom:2px;width:2px;margin-left:-1px;background:#16181b;opacity:.55}
+.gtrack .pc{position:absolute;top:-5px;width:0;height:20px;margin-left:-1px;border-left:2px solid #f1efe9}
+.gscale{display:flex;justify-content:space-between;font-size:12px;color:#8d9197}
+.gs{font-size:14px;font-weight:600;margin-top:6px}.gs.ok{color:#4cc283}.gs.bh{color:#f0b04a}
+.gcard.won{background:linear-gradient(135deg,#2a1416,#23262b);border-color:#5a2226}
+.gsheet .row{display:flex;align-items:center;justify-content:center;gap:18px;margin:6px 0 2px}
+.gsheet .big{font:800 64px/1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif}.gsheet .big small{font:600 16px Barlow,system-ui,sans-serif;color:var(--mute);margin-left:4px}
+.gsheet .step{border-color:var(--line);color:var(--ink)}
+.gsheet .wks{display:flex;gap:8px;flex-wrap:wrap}.gsheet .wks button{flex:1;min-width:64px;border-radius:999px}
+.gsheet .wks button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.rate{margin:14px 0 0;padding:12px 14px;border-radius:12px;font-size:15px;background:var(--line)}
+.rate b{display:block;font-size:16px}.rate.r1{background:light-dark(#d9efe1,#173726)}.rate.r2{background:light-dark(#efe6d2,#3a3020)}.rate.r3{background:var(--redt)}
+.gtag{display:inline-block;font:700 9px Barlow,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;background:var(--red);color:#fff;border-radius:6px;padding:1px 5px;margin-left:4px;vertical-align:2px}
 .chal{margin-top:10px;font-size:15px;font-weight:600;color:#c9ccd1}.chal b{color:#fff}
 .intro{margin:16px 0 4px;padding:16px;border-radius:16px;background:var(--redt)}.intro h4{margin:0 0 6px;font:800 24px/1.1 "Barlow Condensed","Arial Narrow",system-ui,sans-serif}.intro p{margin:0;font-size:15px}
 .pu-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:16px 2px 8px}
@@ -280,6 +304,21 @@ body.resting{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
   <div class="estout"><div><span class="num" id="estv">–</span> <span class="mute">estimated 1RM</span></div><button id="useEst" class="pri" disabled>Use as max</button></div>
  </div>
 </div></div>
+<div class="sheet gsheet" id="chalSheet" role="dialog" aria-modal="true" aria-label="Challenge"><div class="pane"><div class="hd"><h2><span class="liftName"></span> challenge</h2><button id="closeChal">Close</button></div>
+ <div class="card">
+  <div class="mute" style="text-align:center">Get your 1RM to</div>
+  <div class="row"><button class="step" id="cgDown" aria-label="Goal 5 pounds lower">−</button><div class="big num"><span id="cgV">160</span><small>lbs</small></div><button class="step" id="cgUp" aria-label="Goal 5 pounds higher">+</button></div>
+  <div class="mute" style="text-align:center" id="cgFrom"></div>
+ </div>
+ <div class="card" style="margin-top:10px">
+  <div class="mute" style="margin-bottom:8px">By when</div>
+  <div class="wks" id="cgWks"></div>
+  <div style="display:flex;align-items:center;gap:10px;margin-top:10px"><label for="cgDate" class="mute" style="white-space:nowrap">Or pick a date</label><input id="cgDate" type="date" style="flex:1"></div>
+  <div class="rate" id="cgRate"></div>
+ </div>
+ <button class="pri" id="cgGo" style="width:100%;min-height:56px;font-size:18px;margin-top:12px">Start challenge</button>
+ <button id="cgEnd" style="width:100%;margin-top:10px" hidden>End this challenge</button>
+</div></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Settings"><div class="pane"><div class="hd"><h2>Settings</h2><button id="closeSet" class="pri">Done</button></div><div class="card" id="settings" style="display:grid;gap:12px"></div>
 <h2 style="margin-top:20px">Backup</h2>
 <div class="card" style="display:grid;gap:10px">
@@ -314,7 +353,9 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rnd=w=>Math.round(w/S.round)*S.round;
 const L=()=>S.lifts[S.cur];
-const plan=max=>T.map(t=>({w:Math.max(rnd(max*t.p),S.bar),r:t.r,p:t.p}));
+// Heavy week: 8 to 14 days before a live challenge's date, the last two singles go to 92.5% and 95%.
+const curT=()=>{const l=S.lifts[S.cur];return l&&!isBW(S.cur)&&chalPeak(l)?T.map((t,i)=>i===4?{...t,p:.925}:i===5?{...t,p:.95}:t):T};
+const plan=max=>curT().map(t=>({w:Math.max(rnd(max*t.p),S.bar),r:t.r,p:t.p}));
 const avail=()=>ALLP.filter(p=>S.plates[p]);
 // fewest plates per side that hit the weight exactly; if impossible, the closest load under it
 function plates(w){const side=(w-S.bar)/2;if(side<=0)return{pl:[],short:0};
@@ -456,6 +497,72 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-pu]');if(!
 $('settings').addEventListener('click',e=>{if(e.target.id==='puReset'){S.bw[S.cur]={...newBW(S.cur),rest:PU().rest};save();$('sheet').classList.remove('on');render()}});
 $('puRetest').onclick=()=>{const P=PU();P.phase='test';P.testN=P.max;save();render()};
 
+// ---- Barbell challenge: a target 1RM by a date, tracked against a straight-line pace ----
+const addD=(d,n)=>{const [y,m,x]=d.split('-').map(Number),t=new Date(y,m-1,x+n);return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+const dBetween=(a,b)=>Math.round((dnum(b)-dnum(a)));
+const chalLive=l=>!!(l.chal&&l.max<l.chal.goal&&dBetween(today(),l.chal.by)>=0);
+const chalPeak=l=>{if(!chalLive(l))return false;const d=dBetween(today(),l.chal.by);return d>=7&&d<=13};
+// Goal test unlocks one bump away, or in the final week if within 10 lbs.
+const chalTest=l=>{if(!chalLive(l))return false;const g=l.chal.goal-l.max;return g<=5||(dBetween(today(),l.chal.by)<=6&&g<=10)};
+// One raise a week while a challenge is live. Returns the date the next raise unlocks, or '' if open.
+const chalWait=(l,d)=>{if(!chalLive(l)||!l.chal.lastUp)return'';const u=addD(l.chal.lastUp,7);return (d||today())<u?u:''};
+function chalPace(c,d){const tot=Math.max(1,dBetween(c.from,c.by)),el=Math.min(tot,Math.max(0,dBetween(c.from,d||today())));return c.start+(c.goal-c.start)*el/tot}
+function chalRate(start,goal,from,by){const wk=Math.max(1,dBetween(from,by))/7,per=(goal-start)/wk;
+ const ps=(Math.round(per*10)/10).toString();
+ if(goal<=start)return{c:'r3',h:'Pick a goal above your current max.',t:''};
+ if(per<=2.5)return{c:'r1',h:'Realistic',t:`+${goal-start} lbs in ${Math.round(wk)} week${Math.round(wk)===1?'':'s'}, about ${ps} lbs a week. Very doable with steady work.`};
+ if(per<=5)return{c:'r2',h:'Ambitious',t:`+${goal-start} lbs in ${Math.round(wk)} week${Math.round(wk)===1?'':'s'}, about ${ps} lbs a week. That means a +5 bump most weeks.`};
+ return{c:'r3',h:'Very aggressive',t:`+${goal-start} lbs in ${Math.round(wk)} week${Math.round(wk)===1?'':'s'}, about ${ps} lbs a week. Give it more time or a smaller jump.`}}
+const testSets=()=>{const g=L().chal.goal;return [[.5,5],[.65,3],[.8,2],[.9,1]].map(([p,r])=>({w:Math.max(S.bar,rnd(g*p)),r})).concat({w:g,r:1})};
+$('goTest').onclick=()=>{const s=sess();s.test=true;s.tdone=testSets().map(()=>false);$('result').innerHTML='';save();render();scrollTo({top:0,behavior:'smooth'})};
+function renderGoal(){const gc=$('goalCard'),oc=$('openChal'),gt=$('goTest');gt.hidden=true;
+ if(isBW(S.cur)||!L().max){gc.hidden=oc.hidden=true;return}
+ if(chalTest(L())&&!(S.session&&S.session.test&&S.session.lift===S.cur)){gt.hidden=false;gt.textContent=`Do the ${L().chal.goal} test today`}
+ const l=L(),c=l.chal;if(!c){gc.hidden=true;oc.hidden=false;return}
+ oc.hidden=true;gc.hidden=false;const m=l.max,span=Math.max(5,c.goal-c.start),pos=v=>Math.max(0,Math.min(100,(v-c.start)/span*100));
+ const ticks=[];for(let v=c.start+5;v<c.goal;v+=5)ticks.push(`<i class="tk" style="left:${pos(v)}%"></i>`);
+ const td=today(),left=dBetween(td,c.by),pace=chalPace(c),won=m>=c.goal;
+ let st,cl='';
+ if(won){st=`Hit ${c.goal} ${c.won?'on '+fmtD(c.won):''}. Tap to set the next one.`;cl='ok'}
+ else if(left<0){st=`Time's up at ${m}. ${c.goal-m} lbs short. Tap to extend or reset.`;cl='bh'}
+ else if(chalTest(l)){st=`Goal test unlocked. Try ${c.goal} on a fresh day.`;cl='ok'}
+ else if(left<=6&&c.goal-m>10){st=`Final week and ${c.goal-m} lbs short. Too far to test. Tap to move the date.`;cl='bh'}
+ else if(chalPeak(l)){st=`Heavy week: singles at 92.5% and 95% · ${c.goal-m} lbs to go`;cl='ok'}
+ else{const diff=m-pace;st=diff>=-2.5?(diff>=5?`Ahead of pace · ${c.goal-m} lbs to go`:`On pace · ${c.goal-m} lbs to go`):`${Math.max(5,Math.round((pace-m)/5)*5)} lbs behind pace · ${c.goal-m} to go`;cl=diff>=-2.5?'ok':'bh'}
+ const wkLeft=left>=14?`${Math.round(left/7)} weeks left`:left>1?`${left} days left`:left===1?'1 day left':left===0?'Last day':'';
+ gc.className='gcard'+(won?' won':'');
+ gc.innerHTML=`<div class="gt"><span class="gk">${won?'Challenge complete':'Challenge'}</span><span class="gd">${won?'':`by ${fmtD(c.by)}${wkLeft?' · '+wkLeft:''}`}</span></div>
+  <div class="gn">${c.start} → ${c.goal}<small>lbs</small></div>
+  <div class="gtrack"><i class="f" style="width:${pos(m)}%"></i>${ticks.join('')}${won||left<0?'':`<i class="pc" style="left:${pos(pace)}%" title="Pace for today"></i>`}</div>
+  <div class="gscale"><span>${c.start}</span><span>Now ${m}</span><span>${c.goal}</span></div>
+  <div class="gs ${cl}">${st}</div>`}
+let cg={goal:0,by:''};
+const WKS=[4,6,8,12];
+function renderChalSheet(){const l=L(),m=l.max,from=l.chal&&!(m>=l.chal.goal)&&dBetween(today(),l.chal.by)>=0?l.chal.from:today(),start=l.chal&&from===l.chal.from?l.chal.start:m;
+ $('cgV').textContent=cg.goal;$('cgFrom').textContent=`Now ${m} lbs · +${Math.max(0,cg.goal-m)} lbs`;
+ const wk=dBetween(today(),cg.by)/7;
+ $('cgWks').innerHTML=WKS.map(w=>`<button data-cw="${w}" aria-pressed="${Math.abs(wk-w)<.01}">${w} wks</button>`).join('');
+ $('cgDate').value=cg.by;$('cgDate').min=addD(today(),7);
+ const r=chalRate(m,cg.goal,today(),cg.by);$('cgRate').className='rate '+r.c;$('cgRate').innerHTML=`<b>${r.h}</b>${r.t}`;
+ $('cgGo').disabled=cg.goal<=m;const live=l.chal&&m<l.chal.goal&&dBetween(today(),l.chal.by)>=0;$('cgGo').textContent=live?'Update challenge':l.chal&&m<l.chal.goal?'Start a new challenge':'Start challenge';$('cgEnd').hidden=!l.chal}
+function openChal(){const l=L(),c=l.chal,m=l.max;
+ if(c&&m<c.goal&&dBetween(today(),c.by)>=0)cg={goal:c.goal,by:c.by};
+ else if(c&&m<c.goal)cg={goal:c.goal,by:addD(today(),14)};
+ else cg={goal:m+15,by:addD(today(),42)};
+ document.querySelectorAll('.liftName').forEach(n=>n.textContent=l.name);renderChalSheet();$('chalSheet').classList.add('on')}
+$('openChal').onclick=openChal;$('goalCard').onclick=openChal;
+$('closeChal').onclick=()=>$('chalSheet').classList.remove('on');
+$('chalSheet').addEventListener('click',e=>{if(e.target.id==='chalSheet')$('chalSheet').classList.remove('on');const w=e.target.closest('[data-cw]');if(w){cg.by=addD(today(),+w.dataset.cw*7);renderChalSheet()}});
+$('cgUp').onclick=()=>{cg.goal+=5;renderChalSheet()};
+$('cgDown').onclick=()=>{cg.goal=Math.max(L().max+5,cg.goal-5);renderChalSheet()};
+$('cgDate').onchange=e=>{if(e.target.value&&e.target.value>today()){cg.by=e.target.value;renderChalSheet()}};
+$('cgGo').onclick=()=>{const l=L(),c=l.chal,keep=c&&l.max<c.goal;
+ l.chal=keep?{...c,goal:cg.goal,by:cg.by}:{start:l.max,goal:cg.goal,from:today(),by:cg.by};
+ if(keep&&dBetween(today(),c.by)<0)l.chal={start:l.max,goal:cg.goal,from:today(),by:cg.by};
+ save();$('chalSheet').classList.remove('on');render()};
+$('cgEnd').onclick=()=>{const b=$('cgEnd');if(!b.classList.contains('arm')){b.classList.add('arm');b.textContent='Tap again to end it';return}
+ b.classList.remove('arm');b.textContent='End this challenge';delete L().chal;save();$('chalSheet').classList.remove('on');render()};
+
 let tabCur=null;
 const tabEnd=()=>{const t=$('chips');$('tabbar').classList.toggle('end',t.scrollLeft+t.clientWidth>=t.scrollWidth-2)};
 function render(){
@@ -468,7 +575,7 @@ function render(){
  for(const id of ['maxDown','maxUp','openEst'])$(id).hidden=isPU;$('puRetest').hidden=!isPU||PU().phase==='test'||!PU().tests.length;
  {const cl=$('chalLine');if(!isPU||!PU().tests.length){cl.hidden=true}else{const P=PU(),C=CFG(),start=P.base??P.tests[0].n;cl.hidden=false;
   cl.innerHTML=P.phase==='done'?`<b>Challenge complete: ${C.goal} in a row</b>`:`Challenge: <b>${start} → ${C.goal}</b> · Week ${Math.min(P.choice?P.choice:P.wk,6)} of 6${P.phase==='test'?' · test day':''}`}}
- $('liftFoot').hidden=isPU;$('spotNote').hidden=isPU;
+ $('liftFoot').hidden=isPU;$('spotNote').hidden=isPU;renderGoal();
  if(isPU){document.querySelectorAll('.liftName').forEach(n=>n.textContent=CFG().name);$('result').innerHTML='';renderPU();renderHist();renderMatrix();renderSettings();return}
  $('heroLbl').innerHTML='<span class="liftName"></span> 1RM';$('maxUnit').textContent='lbs';
  const l=L();$('maxBig').textContent=l.max||'–';
@@ -476,13 +583,25 @@ function render(){
  if(!l.max){setsEl.innerHTML=`<div class="card"><b>No max set for ${esc(l.name)} yet.</b><p class="mute" style="margin:6px 0 0">Use + above, or estimate one below from a set you've done.</p></div>`;$('finish').disabled=true}
  else{
   $('finish').disabled=false;
-  const s=sess(),P=work(),cur=s.done.indexOf(false);
+  const s=sess();
+  if(s.test&&chalLive(l)){$('liftFoot').hidden=true;$('spotNote').textContent=`Goal test: spotter required. Warm up, then one try at ${l.chal.goal}.`;
+   const W=testSets(),cur=s.tdone.indexOf(false);
+   setsEl.innerHTML=W.map((x,i)=>{const {pl,short}=plates(x.w),att=i===W.length-1,dn=s.tdone[i];
+    return `<div class="set ${dn?'done':''} ${i===cur?'cur':''}"><div class="idx">${att?'★':i+1}</div>
+     <div><div class="w num">${x.w} <small>× ${x.r}</small></div><div class="r">${att?'<b>Goal attempt</b>':`<span class="pct">Warm-up · </span>${x.r} rep${x.r>1?'s':''}`}</div></div>
+     ${att?'':`<button class="chk" data-ti="${i}" aria-label="Warm-up ${i+1} done">${dn?'✓ Done':'Done'}</button>`}
+     <div class="full">${barSVG(pl)}<div class="load">${pl.length?'<b>Load each side:</b> '+pl.join(' + '):'<b>Empty bar</b> ('+S.bar+')'}${short?` <span class="was">(${short*2} lbs short with your plates)</span>`:''}</div>
+     ${att?`<div style="display:flex;gap:10px;margin-top:10px"><button class="pri" data-tm="1" style="flex:1;min-height:52px">Made it</button><button data-tm="0" style="flex:1;min-height:52px">Missed</button></div>`:''}</div></div>`}).join('')
+    +`<button class="estlink" data-tx="1" style="color:var(--ink);margin:4px auto 0;display:flex"><span>Back to the regular workout</span> ›</button>`;
+   document.querySelectorAll('.liftName').forEach(n=>n.textContent=l.name);renderHist();renderMatrix();renderSettings();return}
+  $('spotNote').textContent='Always lift with a spotter on bench and squat. If form breaks down, stop the set.';
+  const P=work(),cur=s.done.indexOf(false);
   setsEl.innerHTML=P.map((x,i)=>{const {pl,short}=plates(x.w);
    return `<div class="set ${s.done[i]?'done':''} ${i===cur?'cur':''}">
     <div class="idx">${i+1}</div>
     <div><div class="wl"><div class="w num">${x.w} <small>× ${x.r}</small></div>
       ${s.done[i]?'':`<div class="adj"><button data-wd="${i}" aria-label="Set ${i+1} 5 pounds lighter">−5</button><button data-wu="${i}" aria-label="Set ${i+1} 5 pounds heavier">+5</button></div>`}</div>
-     <div class="r"><span class="pct">${Math.round(x.p*100)}% · </span>${x.r===1?'single':x.r+' reps'}${x.w!==x.base?` <span class="was">changed from ${x.base}</span>`:''}</div>
+     <div class="r"><span class="pct">${+(x.p*100).toFixed(1)}% · </span>${x.r===1?'single':x.r+' reps'}${x.w!==x.base?` <span class="was">changed from ${x.base}</span>`:''}</div>
     </div>
     <button class="chk" data-i="${i}" aria-label="Mark set ${i+1} done">${s.done[i]?'✓ Done':'Done'}</button>
     <div class="full">${barSVG(pl)}
@@ -506,12 +625,13 @@ function progData(){
     ?{d:x.d,t:1,l:`<b>${esc(x.label||'Max test')}</b>`,r:x.goal?`${x.n} <span class="mute">(goal ${x.goal})</span> ${x.hit?'✓':'✗'}`:`${x.n}`}
     :{d:x.d,ok:x.ok,l:`W${x.wk} D${x.day} · ${x.total} total`,r:`max set ${x.last} ${x.ok?'✓':'· repeat'}`})}}
  const h=S.maxHist.filter(x=>x.lift===S.cur),logs=S.log.filter(x=>x.lift===S.cur);
- return{unit:'lbs',line:h.map(x=>({d:x.d,ts:x.ts,v:x.max})).sort(byTime),dots:logs.map(x=>({d:x.d,ts:x.ts,v:x.top})).sort(byTime),
+ const ch=S.lifts[S.cur].chal;
+ return{unit:'lbs',goal:ch?{a:{d:ch.from,v:ch.start},b:{d:ch.by,v:ch.goal}}:null,line:h.map(x=>({d:x.d,ts:x.ts,v:x.max})).sort(byTime),dots:logs.map(x=>({d:x.d,ts:x.ts,v:x.top})).sort(byTime),
   lineLbl:'1RM',dotLbl:'Top single each day',
-  items:h.map(x=>({d:x.d,ts:x.ts,t:1,l:'<b>1RM set</b>',r:`${x.max} lbs`})).concat(logs.map(x=>({d:x.d,ts:x.ts,ok:x.hit===x.of,l:`top single ${x.top}`,r:`${x.hit}/${x.of} sets hit`}))).sort(byTime).reverse()}}
+  items:h.map(x=>({d:x.d,ts:x.ts,t:1,l:'<b>1RM set</b>',r:`${x.max} lbs`})).concat(logs.map(x=>x.test?{d:x.d,ts:x.ts,ok:!!x.hit,l:`<b>Goal test ${x.top}</b>`,r:x.hit?'made ✓':'missed'}:{d:x.d,ts:x.ts,ok:x.hit===x.of,l:`top single ${x.top}`,r:`${x.hit}/${x.of} sets hit`})).sort(byTime).reverse()}}
 function renderHist(){const D=progData();chartUnit=D.unit;
  $('hist').innerHTML=D.items.length?D.items.slice(0,30).map(x=>`<li class="${x.t?'tst':''}"><span>${fmtD(x.d)} · ${x.l}</span><span>${x.r}</span></li>`).join(''):'<li><span class="mute">Workouts and tests you log show up here.</span><span></span></li>';
- $('legend').innerHTML=`<span><i style="background:#d7262e"></i>${D.lineLbl}</span><span><i style="background:#8d9197"></i>${D.dotLbl}</span>`;
+ $('legend').innerHTML=`<span><i style="background:#d7262e"></i>${D.lineLbl}</span><span><i style="background:#8d9197"></i>${D.dotLbl}</span>${D.goal?'<span><i style="background:repeating-linear-gradient(90deg,#d7262e 0 4px,transparent 4px 7px)"></i>Challenge pace</span>':''}`;
  $('histReset').classList.remove('arm');$('histReset').textContent='Clear progress history';$('histResetNote').textContent='';
  drawChart(D);renderCal(D)}
 function renderCal(D){
@@ -536,7 +656,7 @@ let chartData={line:[],dots:[]},chartUnit='lbs';
 function drawChart(D){chartData=D;draw()}
 const svg=$('chart');
 const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight,D=chartData,L=D.line||[],P=D.dots||[];if(!W)return;
- const all=L.concat(P);
+ const G=D.goal,all=L.concat(P,G?[G.a,G.b]:[]);
  if(!all.length){svg.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".55" font-size="14">Nothing logged yet</text>`;return}
  const ys=all.map(x=>x.v),pad=Math.max(2,Math.round((Math.max(...ys)-Math.min(...ys))*.15)),lo=Math.max(0,Math.min(...ys)-pad),hi=Math.max(...ys)+pad,pl=34,pr=12,pt=14,pb=24;
  const ds=all.map(x=>dnum(x.d)),d0=Math.min(...ds),d1=Math.max(...ds),span=Math.max(1,d1-d0);
@@ -547,6 +667,7 @@ const draw=()=>{const W=svg.clientWidth,H=svg.clientHeight,D=chartData,L=D.line|
  +P.map(x=>`<circle cx="${X(x.d)}" cy="${Y(x.v)}" r="3.5" fill="#8d9197"/>`).join('')
  +(L.length>1?`<polyline points="${L.map(x=>X(x.d)+','+Y(x.v)).join(' ')}" fill="none" stroke="#d7262e" stroke-width="3" stroke-linejoin="round"/>`:'')
  +L.map(x=>`<circle cx="${X(x.d)}" cy="${Y(x.v)}" r="4.5" fill="#d7262e"/>`).join('')
+ +(G?`<line x1="${X(G.a.d)}" y1="${Y(G.a.v)}" x2="${X(G.b.d)}" y2="${Y(G.b.v)}" stroke="#d7262e" stroke-width="2" stroke-dasharray="6 5" opacity=".6"/><circle cx="${X(G.b.d)}" cy="${Y(G.b.v)}" r="5" fill="none" stroke="#d7262e" stroke-width="2"/><text x="${X(G.b.d)-8}" y="${Y(G.b.v)-9}" text-anchor="end" font-size="12" font-weight="700" fill="#d7262e">Goal ${G.b.v}</text>`:'')
  +`<text x="${pl}" y="${H-6}" font-size="12" fill="currentColor" opacity=".6">${fmtD(all.map(x=>x.d).sort()[0])}</text>`
  +(d1>d0?`<text x="${W-pr}" y="${H-6}" text-anchor="end" font-size="12" fill="currentColor" opacity=".6">${fmtD(all.map(x=>x.d).sort().pop())}</text>`:'')};
 const ro=new ResizeObserver(draw);ro.observe(svg);
@@ -558,8 +679,9 @@ function renderMatrix(){
   {const C=CFG(),pace=puOnPace(M);$('matNote').textContent=(pace>=C.goal?`Built to reach ${C.goal} ${C.unit} at the final test after week 6.`:`From ${M}, a safe climb puts him around ${pace} by the final test. If he's short of ${C.goal}, the plan repeats from that number.`)+' Today is highlighted. Each test re-aims the weeks ahead.'}
   $('matrix').innerHTML=`<tr><th>Day</th><th style="text-align:left">Sets (last set is max, at least)</th><th>Total</th></tr>`+rows;return}
  $('matNote').textContent="Every set's weight for maxes around yours. Your row is highlighted.";
- const m=L().max||100,rows=[];for(let v=Math.max(S.bar*2,m-25);v<=m+25;v+=5)rows.push(v);
- $('matrix').innerHTML=`<tr><th>1RM</th>${T.map(t=>`<th>${t.r}×</th>`).join('')}</tr>`+rows.map(v=>`<tr class="${v===m?'me':''}"><td>${v}</td>${plan(v).map(x=>`<td>${x.w}</td>`).join('')}</tr>`).join('');
+ const m=L().max||100,gl=L().chal&&L().chal.goal>m?L().chal.goal:0,rows=[];for(let v=Math.max(S.bar*2,m-25);v<=Math.max(m+25,gl);v+=5)rows.push(v);
+ if(gl)$('matNote').textContent=`Every set's weight for maxes around yours. Your row is highlighted, and your challenge goal is flagged.`;
+ $('matrix').innerHTML=`<tr><th>1RM</th>${T.map(t=>`<th>${t.r}×</th>`).join('')}</tr>`+rows.map(v=>`<tr class="${v===m?'me':''}"><td>${v}${v===gl?'<span class="gtag">Goal</span>':''}</td>${plan(v).map(x=>`<td>${x.w}</td>`).join('')}</tr>`).join('');
 }
 function renderSettings(){
  if(isBW(S.cur)){const C=CFG();$('settings').innerHTML=`<div class="est"><div><label class="mute" for="spr">${C.name} rest on day 1 (sec). Day 2 adds 30s, day 3 adds 60s.</label><input id="spr" type="number" inputmode="numeric" value="${PU().rest}"></div><div></div></div>
@@ -574,9 +696,11 @@ function renderSettings(){
  <div><label class="mute" for="sn">Rename ${esc(L().name)}</label><input id="sn" value="${esc(L().name)}"></div></div>`;
 }
 
-function setMax(v){if(isBW(S.cur))return;const l=L();v=Math.max(0,rnd(v));if(v===l.max)return;l.max=v;
+function setMax(v,how){if(isBW(S.cur))return;const l=L();v=Math.max(0,rnd(v));if(v===l.max)return;
+ if(how==='bump'&&chalLive(l))l.chal.lastUp=today();l.max=v;
  const h=S.maxHist,last=h.filter(x=>x.lift===S.cur).pop();
  if(last&&last.d===today())last.max=v;else h.push({d:today(),lift:S.cur,max:v});
+ if(l.chal){if(v>=l.chal.goal&&!l.chal.won)l.chal.won=today();else if(v<l.chal.goal)delete l.chal.won}
  S.session=null;save();render()}
 
 let tEnd=0,tLen=1,tInt=null;
@@ -596,6 +720,13 @@ document.addEventListener('click',e=>{
  if(b.dataset.i!==undefined){const i=+b.dataset.i;s.done[i]=!s.done[i];save();render();
   if(s.done[i]){const P=work(),n=s.done.indexOf(false);
    if(n>=0)startTimer(P[i].r===1?S.restSingle:S.rest,`${P[n].w} × ${P[n].r}`);else $('tskip').click()}return}
+ if(b.dataset.ti!==undefined){const i=+b.dataset.ti;s.tdone[i]=!s.tdone[i];save();render();if(s.tdone[i]){const W=testSets(),n=s.tdone.indexOf(false);if(n>=0)startTimer(n===W.length-1?240:150,n===W.length-1?`Goal: ${W[n].w}`:`${W[n].w} × ${W[n].r}`)}return}
+ if(b.dataset.tx!==undefined){s.test=false;save();render();return}
+ if(b.dataset.tm!==undefined){const l=L(),g=l.chal.goal,made=b.dataset.tm==='1',by=l.chal.by;$('tskip').click();
+  S.log.push({d:today(),ts:Date.now(),lift:S.cur,max:l.max,top:g,hit:made?1:0,of:1,test:1});s.test=false;
+  if(made){setMax(g)}else{save();render()}
+  $('result').innerHTML=`<div class="card" style="margin-top:12px">${made?`<b>${g} is the new max. Challenge complete.</b><p class="mute" style="margin:6px 0 0">The pyramid now runs off ${g}. Tap the challenge card to set the next one.</p>`:`<b>Missed ${g} today.</b><p class="mute" style="margin:6px 0 0">That's part of it. Keep training and try again on a fresh day before ${fmtD(by)}. If time runs short, move the date from the challenge card.</p>`}</div>`;
+  scrollTo({top:0,behavior:'smooth'});return}
  if(b.dataset.wd!==undefined){const i=+b.dataset.wd;s.adj[i]-=S.round;save();render();return}
  if(b.dataset.wu!==undefined){const i=+b.dataset.wu;s.adj[i]+=S.round;save();render();return}
  if(b.dataset.dr!==undefined){const i=+b.dataset.dr;s.got[i]=Math.max(0,s.got[i]-1);save();render();return}
@@ -633,11 +764,15 @@ $('finish').onclick=()=>{const s=sess(),P=work();
  const changed=P.some(x=>x.w<x.base);
  const wd=$('wdate').value||today();
  S.log.push({d:wd,ts:Date.now(),lift:S.cur,max:L().max,top:P[3].w,hit,of:P.length,got:s.got.slice(),w:P.map(x=>x.w)});save();
- const all=hit===P.length&&!changed;
+ const all=hit===P.length&&!changed,l=L(),live=chalLive(l),wait=chalWait(l,wd);
+ const chalPart=!live?`<button class="pri" id="bump">Raise max to ${l.max+5}</button>`
+  :l.max+5>=l.chal.goal?`<p style="margin:0;font-weight:600">The next step is ${l.chal.goal}, your goal. Instead of a +5, do the goal test on a fresh day.</p>`
+  :wait?`<p style="margin:0;font-weight:600">Strong day. The next +5 unlocks ${fmtD(wait)}. One raise a week keeps the climb steady.</p>`
+  :`<button class="pri" id="bump">Raise max to ${l.max+5}</button><p class="mute" style="margin:8px 0 0">Challenge: ${l.chal.goal-l.max-5} lbs to go after this. Next raise unlocks a week later.</p>`;
  $('result').innerHTML=`<div class="card" style="margin-top:12px"><b>${hit===P.length?'Every set hit. ':'Logged. '}${hit} of ${P.length} sets${wd!==today()?' for '+fmtD(wd):''}.</b>
-  <p class="mute" style="margin:6px 0 10px">${all?'All three singles moved at full weight. Time to bump the max 5 lbs for next time.':hit===P.length?'Some sets were lighter than planned, so the max stays put.':singles?'Singles went up but some rep sets came up short. Keep the max where it is and own it next time.':'Keep the max where it is and come back for it.'}</p>
-  ${all?`<button class="pri" id="bump">Raise max to ${L().max+5}</button>`:''}</div>`;
- const bump=$('bump');if(bump)bump.onclick=()=>{setMax(L().max+5);$('result').innerHTML=''};
+  <p class="mute" style="margin:6px 0 10px">${all?(live&&(wait||l.max+5>=l.chal.goal)?'All three singles moved at full weight.':'All three singles moved at full weight. Time to bump the max 5 lbs for next time.'):hit===P.length?'Some sets were lighter than planned, so the max stays put.':singles?'Singles went up but some rep sets came up short. Keep the max where it is and own it next time.':'Keep the max where it is and come back for it.'}</p>
+  ${!all?'':chalPart}</div>`;
+ const bump=$('bump');if(bump)bump.onclick=()=>{setMax(L().max+5,'bump');$('result').innerHTML=''};
  renderHist()};
 const ew=$('ew'),er=$('er');let est=0;
 const calc=()=>{const w=+ew.value,r=+er.value;est=(w>0&&r>=2&&r<=10)?Math.floor(w*(1+r/30)/S.round)*S.round:0;$('estv').textContent=est||'–';$('useEst').disabled=!est};
